@@ -2,9 +2,4 @@ package db.peronella.health;
 
 import java.time.Instant;
 
-public record HealthResponse(
-        String status,
-        String service,
-        Instant timestamp
-) {
-}
+public record HealthResponse(String status, String service, Instant timestamp) {}

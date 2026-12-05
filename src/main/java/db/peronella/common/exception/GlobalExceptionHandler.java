@@ -22,10 +22,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ProblemDetail handleMethodArgumentNotValid(MethodArgumentNotValidException ex) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
-                HttpStatus.BAD_REQUEST,
-                "Request validation failed"
-        );
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Request validation failed");
         problem.setTitle("Validation Error");
         problem.setProperty("timestamp", Instant.now());
 
@@ -39,27 +36,22 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ConstraintViolationException.class)
     ProblemDetail handleConstraintViolation(ConstraintViolationException ex) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
-                HttpStatus.BAD_REQUEST,
-                "Constraint validation failed"
-        );
+        ProblemDetail problem =
+                ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Constraint validation failed");
         problem.setTitle("Constraint Violation");
         problem.setProperty("timestamp", Instant.now());
 
         Map<String, String> errors = new LinkedHashMap<>();
-        ex.getConstraintViolations().forEach(violation ->
-                errors.putIfAbsent(violation.getPropertyPath().toString(), violation.getMessage())
-        );
+        ex.getConstraintViolations()
+                .forEach(violation ->
+                        errors.putIfAbsent(violation.getPropertyPath().toString(), violation.getMessage()));
         problem.setProperty("errors", errors);
         return problem;
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ProblemDetail handleHttpMessageNotReadable(HttpMessageNotReadableException ex) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
-                HttpStatus.BAD_REQUEST,
-                "Malformed JSON request body"
-        );
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Malformed JSON request body");
         problem.setTitle("Malformed Request");
         problem.setProperty("timestamp", Instant.now());
         return problem;
@@ -67,10 +59,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(NoResourceFoundException.class)
     ProblemDetail handleNoResourceFound(NoResourceFoundException ex) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
-                HttpStatus.NOT_FOUND,
-                ex.getMessage()
-        );
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         problem.setTitle("Resource Not Found");
         problem.setProperty("timestamp", Instant.now());
         return problem;
@@ -80,9 +69,7 @@ public class GlobalExceptionHandler {
     ProblemDetail handleUnhandledException(Exception ex) {
         log.error("Unhandled exception caught by GlobalExceptionHandler", ex);
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
-                HttpStatus.INTERNAL_SERVER_ERROR,
-                "An unexpected internal error occurred"
-        );
+                HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected internal error occurred");
         problem.setTitle("Internal Server Error");
         problem.setProperty("timestamp", Instant.now());
         return problem;

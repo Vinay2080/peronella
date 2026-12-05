@@ -11,9 +11,6 @@ public class OpenApiConfig {
     @Bean
     OpenAPI peronellaOpenApi() {
         return new OpenAPI()
-                .info(new Info()
-                        .title("Peronella API")
-                        .version("v1")
-                        .description("Peronella backend service API"));
+                .info(new Info().title("Peronella API").version("v1").description("Peronella backend service API"));
     }
 }

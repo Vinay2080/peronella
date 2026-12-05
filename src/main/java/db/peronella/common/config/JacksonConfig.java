@@ -12,8 +12,7 @@ public class JacksonConfig {
 
     @Bean
     JsonMapperBuilderCustomizer jsonMapperBuilderCustomizer() {
-        return builder -> builder
-                .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
+        return builder -> builder.disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
                 .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS)
                 .changeDefaultPropertyInclusion(incl -> incl.withValueInclusion(JsonInclude.Include.NON_NULL));
     }
