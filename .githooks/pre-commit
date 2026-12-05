@@ -1,0 +1,22 @@
+#!/usr/bin/env sh
+set -eu
+
+branch="$(git symbolic-ref --short HEAD 2>/dev/null || true)"
+git_dir="$(git rev-parse --git-dir)"
+
+if [ "$branch" = "main" ] && [ ! -f "$git_dir/MERGE_HEAD" ]; then
+    echo "ERROR: Direct commits to 'main' are blocked."
+    echo "Create a feature, fix, or chore branch first (see .ai/skills/git-branch-workflow.md):"
+    echo "  git checkout -b feat/<service>/<slug>"
+    echo "  git checkout -b fix/<service>/<slug>"
+    echo "  git checkout -b chore/<scope>/<slug>"
+    exit 1
+fi
+
+echo "Running Spotless formatting check..."
+if [ -f "./gradlew" ]; then
+    sh ./gradlew spotlessCheck
+else
+    echo "ERROR: ./gradlew not found in repository root."
+    exit 1
+fi
