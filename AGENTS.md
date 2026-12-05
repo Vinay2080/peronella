@@ -1,0 +1,54 @@
+# Peronella Microservices Platform — Agent Guide
+
+## Stack & Versions
+- **Platform:** `peronella` | **Base Package:** `db.peronella`
+- **Java:** 25 (LTS)
+- **Spring Boot:** 4.2.0
+- **Spring Cloud:** 2026.0.0 (Paddington)
+- **Build System:** Gradle Multi-Project (Kotlin DSL)
+
+## Monorepo Layout
+- `libs/platform-contracts` — Plain Java library (`db.peronella.contracts`): RFC 7807 `ProblemDetail` helpers, tracing header constants, and `DomainEvent` record interfaces.
+- `services/api-gateway` — Spring Cloud Gateway Server Web MVC (`db.peronella.gateway`, port `8080`).
+- `services/sample-service` — Sample microservice (`db.peronella.sample`, port `8081`, DB `sample_db`).
+- `infra/postgres/init-databases.sql` & `compose.yaml` — Local PostgreSQL 18 (isolated DB per service) and Grafana OpenTelemetry LGTM (`localhost:3000` UI, `localhost:4318` OTLP HTTP).
+- `docs/` — Architecture catalog, ADRs, bug log, and task specs.
+- `.ai/skills/` — Modular AI engineering workflow guides.
+
+## Strict Microservices Rules
+1. **Database-per-Service:** A service must NEVER query another service's database, share schema tables, or share JPA `@Entity` classes.
+2. **Contracts Library Purity (`libs/platform-contracts`):** May ONLY hold immutable contracts, `DomainEvent` interfaces/records, tracing constants, and RFC 7807 `ProblemDetail` helpers. NEVER place Spring `@Service`, `@Repository`, `@Controller`, `@RestController`, or `@Entity` classes inside `libs/platform-contracts`.
+3. **Package-by-Feature:** Inside each service, organize code by feature under `db.peronella.<service>.<feature>` (`common/` only for cross-cutting config, exception handling, and shared web DTOs).
+4. **Git & Migration Discipline:**
+   - NEVER commit directly to `main`. Always branch from `main` using `.ai/skills/git-branch-workflow.md`.
+   - NEVER edit or delete an already-applied Flyway migration (`V*__*.sql`); always add a new versioned migration.
+   - NEVER skip tests (`-x test`) or bypass formatting/architecture checks.
+
+## Verification Commands
+### Scoped Verification (Single Module — Fast)
+Run on the service or library you modified:
+```powershell
+.\gradlew.bat :services:sample-service:check
+.\gradlew.bat :services:api-gateway:check
+.\gradlew.bat :libs:platform-contracts:check
+```
+On macOS/Linux:
+```bash
+./gradlew :services:<name>:check
+```
+
+### Full Monorepo Verification
+Run before merging to `main` or after touching `libs/platform-contracts` or root config:
+```powershell
+.\gradlew.bat check
+```
+On macOS/Linux:
+```bash
+./gradlew check
+```
+*(In Stage 3, Spotless formatting commands will be added here.)*
+
+## Local Development
+- Start PostgreSQL & OTel LGTM: `docker compose up -d`
+- Start sample service: `.\gradlew.bat :services:sample-service:bootRun`
+- Start API gateway: `.\gradlew.bat :services:api-gateway:bootRun`
