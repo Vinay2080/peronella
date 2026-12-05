@@ -2,6 +2,7 @@ package db.peronella.sample.health;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.Instant;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,6 +22,6 @@ public class HealthController {
     @GetMapping
     @Operation(summary = "Get sample service health status")
     public HealthResponse health() {
-        return new HealthResponse("UP", applicationName);
+        return new HealthResponse("UP", applicationName, Instant.now());
     }
 }
