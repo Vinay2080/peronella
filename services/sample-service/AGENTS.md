@@ -20,9 +20,9 @@
 
 ## Scoped Verification Command
 ```powershell
-.\gradlew.bat :services:sample-service:check
+.\gradlew.bat :services:sample-service:spotlessApply :services:sample-service:check
 ```
 On macOS/Linux:
 ```bash
-./gradlew :services:sample-service:check
+./gradlew :services:sample-service:spotlessApply :services:sample-service:check
 ```

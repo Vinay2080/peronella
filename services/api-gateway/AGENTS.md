@@ -18,9 +18,9 @@
 
 ## Scoped Verification Command
 ```powershell
-.\gradlew.bat :services:api-gateway:check
+.\gradlew.bat :services:api-gateway:spotlessApply :services:api-gateway:check
 ```
 On macOS/Linux:
 ```bash
-./gradlew :services:api-gateway:check
+./gradlew :services:api-gateway:spotlessApply :services:api-gateway:check
 ```

@@ -18,8 +18,7 @@ public class SampleServiceApplication {
         SpringApplication.run(SampleServiceApplication.class, args);
     }
 
-    public static class TimeZoneInitializer
-            implements ApplicationContextInitializer<ConfigurableApplicationContext> {
+    public static class TimeZoneInitializer implements ApplicationContextInitializer<ConfigurableApplicationContext> {
 
         @Override
         public void initialize(@NonNull ConfigurableApplicationContext applicationContext) {

@@ -11,8 +11,7 @@ public final class ProblemDetails {
     public static final String ERRORS_PROPERTY = "errors";
     public static final String CORRELATION_ID_PROPERTY = "correlationId";
 
-    private ProblemDetails() {
-    }
+    private ProblemDetails() {}
 
     public static ProblemDetail of(HttpStatus status, String title, String detail) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);

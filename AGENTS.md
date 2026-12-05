@@ -28,25 +28,29 @@
 ### Scoped Verification (Single Module — Fast)
 Run on the service or library you modified:
 ```powershell
-.\gradlew.bat :services:sample-service:check
-.\gradlew.bat :services:api-gateway:check
-.\gradlew.bat :libs:platform-contracts:check
+.\gradlew.bat :services:sample-service:spotlessApply :services:sample-service:check
+.\gradlew.bat :services:api-gateway:spotlessApply :services:api-gateway:check
+.\gradlew.bat :libs:platform-contracts:spotlessApply :libs:platform-contracts:check
 ```
 On macOS/Linux:
 ```bash
-./gradlew :services:<name>:check
+./gradlew :services:<name>:spotlessApply :services:<name>:check
 ```
 
 ### Full Monorepo Verification
-Run before merging to `main` or after touching `libs/platform-contracts` or root config:
+Run before merging to `main` or after touching `libs/platform-contracts` or root config (formats all modules with Spotless, verifies formatting, and runs unit, slice, ArchUnit, Gateway routing, and Testcontainers PostgreSQL integration tests):
 ```powershell
-.\gradlew.bat check
+.\gradlew.bat spotlessApply check
 ```
 On macOS/Linux:
 ```bash
+./gradlew spotlessApply check
+```
+
+For CI / non-mutating verification:
+```bash
 ./gradlew check
 ```
-*(In Stage 3, Spotless formatting commands will be added here.)*
 
 ## Local Development
 - Start PostgreSQL & OTel LGTM: `docker compose up -d`
