@@ -3,18 +3,27 @@ services:
     image: postgres:18-trixie
     container_name: peronella-postgres
     environment:
-      POSTGRES_DB: ${DB_NAME:-peronella}
+      POSTGRES_DB: ${DB_NAME:-postgres}
       POSTGRES_USER: ${DB_USERNAME:-peronella}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-peronella}
     ports:
       - "${DB_PORT:-5432}:5432"
     volumes:
       - peronella_pgdata:/var/lib/postgresql
+      - ./infra/postgres/init-databases.sql:/docker-entrypoint-initdb.d/01-init-databases.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-peronella} -d ${DB_NAME:-peronella}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-peronella} -d sample_db"]
       interval: 5s
       timeout: 5s
       retries: 5
+
+  otel-lgtm:
+    image: grafana/otel-lgtm:latest
+    container_name: peronella-otel-lgtm
+    ports:
+      - "3000:3000"
+      - "4317:4317"
+      - "4318:4318"
 
 volumes:
   peronella_pgdata:

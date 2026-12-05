@@ -1,0 +1,2 @@
+CREATE DATABASE sample_db;
+GRANT ALL PRIVILEGES ON DATABASE sample_db TO peronella;
