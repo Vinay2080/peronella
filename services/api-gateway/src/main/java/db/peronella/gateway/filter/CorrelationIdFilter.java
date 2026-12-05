@@ -25,7 +25,9 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
         String existing = request.getHeader(TracingHeaders.CORRELATION_ID);
-        String correlationId = (existing != null && !existing.isBlank()) ? existing : UUID.randomUUID().toString();
+        String correlationId = (existing != null && !existing.isBlank())
+                ? existing
+                : UUID.randomUUID().toString();
 
         response.setHeader(TracingHeaders.CORRELATION_ID, correlationId);
         MDC.put(TracingHeaders.CORRELATION_ID_MDC_KEY, correlationId);

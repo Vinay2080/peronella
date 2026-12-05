@@ -11,5 +11,6 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
     testImplementation("org.springframework.boot:spring-boot-starter-opentelemetry-test")
+    testImplementation("com.tngtech.archunit:archunit-junit6:1.5.1")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
