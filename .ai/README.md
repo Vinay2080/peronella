@@ -8,6 +8,7 @@
 | [`new-microservice.md`](./skills/new-microservice.md) | Spinning up a new service under `services/` |
 | [`contract-change.md`](./skills/contract-change.md) | Editing shared DTOs, events, or errors in `libs/platform-contracts` |
 | [`bug-fix-and-log.md`](./skills/bug-fix-and-log.md) | Fixing bugs: failing test first → fix → entry in `docs/bug-log.md` |
+| [`testing-strategy.md`](./skills/testing-strategy.md) | Every feature/service: required Unit, Slice, Testcontainers, ArchUnit & Contract tests |
 
 ## 2. Global Dev Skill Packs (`~/.agents/skills/`)
 

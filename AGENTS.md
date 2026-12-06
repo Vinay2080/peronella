@@ -23,6 +23,7 @@
    - NEVER commit directly to `main`. Always branch from `main` using `.ai/skills/git-branch-workflow.md`.
    - NEVER edit or delete an already-applied Flyway migration (`V*__*.sql`); always add a new versioned migration.
    - NEVER skip tests (`-x test`) or bypass formatting/architecture checks.
+5. **Testing Strategy:** Follow `.ai/skills/testing-strategy.md` (`docs/decisions/002-testing-strategy.md`): include unit, slice (`@WebMvcTest`/`@DataJpaTest`), Testcontainers PostgreSQL integration, and ArchUnit tests (never H2).
 
 ## Verification Commands
 ### Scoped Verification (Single Module — Fast)
