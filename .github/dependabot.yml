@@ -1,0 +1,52 @@
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: UTC
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      spring-platform:
+        applies-to: version-updates
+        patterns:
+          - org.springframework.boot*
+          - org.springframework.cloud*
+          - io.spring.*
+      testing-and-quality:
+        applies-to: version-updates
+        patterns:
+          - com.tngtech.archunit*
+          - org.testcontainers*
+          - com.diffplug.spotless*
+          - net.ltgt.*
+          - com.google.errorprone*
+          - com.uber.nullaway*
+          - com.github.spotbugs*
+          - com.h3xstream.findsecbugs*
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: UTC
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore(ci)
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: UTC
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore(docker)

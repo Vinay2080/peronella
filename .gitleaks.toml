@@ -1,0 +1,25 @@
+title = "Peronella Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Ignore Gitleaks config itself, local Compose/Postgres init files, and test suites"
+paths = [
+  '''^\.gitleaks\.toml$''',
+  '''^compose\.yaml$''',
+  '''^infra/postgres/init-databases\.sql$''',
+  '''^services/.*/src/test/.*''',
+  '''^libs/.*/src/test/.*'''
+]
+
+[[allowlists]]
+description = "Allow local-only Spring Boot env fallback defaults in application.yaml"
+condition = "AND"
+paths = [
+  '''^services/.*/src/main/resources/application\.ya?ml$'''
+]
+regexTarget = "line"
+regexes = [
+  '''\$\{DB_(USERNAME|PASSWORD):peronella\}'''
+]
