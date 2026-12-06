@@ -1,0 +1,2 @@
+# Trivy CVE waiver list (keep empty unless a CVE is verified false-positive or non-exploitable).
+# Format: CVE-YYYY-NNNNN exp:YYYY-MM-DD # Owner and justification
