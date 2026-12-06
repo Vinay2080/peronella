@@ -45,6 +45,15 @@ class PlatformContractsArchitectureTest {
     static final ArchRule noGenericExceptions = NO_CLASSES_SHOULD_THROW_GENERIC_EXCEPTIONS;
 
     @ArchTest
+    static final ArchRule noLegacyDateOrCalendarTypes = noClasses()
+            .should()
+            .dependOnClassesThat()
+            .haveFullyQualifiedName("java.util.Date")
+            .orShould()
+            .dependOnClassesThat()
+            .haveFullyQualifiedName("java.util.Calendar");
+
+    @ArchTest
     static final ArchRule allPackagesMustBeNullMarked = classes().should(resideInNullMarkedPackage());
 
     private static ArchCondition<JavaClass> resideInNullMarkedPackage() {

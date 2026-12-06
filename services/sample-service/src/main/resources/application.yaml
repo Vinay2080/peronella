@@ -5,6 +5,9 @@ server:
 spring:
   application:
     name: sample-service
+  threads:
+    virtual:
+      enabled: true
   lifecycle:
     timeout-per-shutdown-phase: 30s
   http:
@@ -27,6 +30,8 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+        query:
+          fail_on_pagination_over_collection_fetch: true
   flyway:
     enabled: true
     locations: classpath:db/migration
@@ -62,7 +67,7 @@ management:
       application: ${spring.application.name}
   tracing:
     sampling:
-      probability: 1.0
+      probability: ${OTEL_TRACING_SAMPLING_PROBABILITY:1.0}
   opentelemetry:
     tracing:
       export:
