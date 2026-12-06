@@ -24,6 +24,7 @@
    - NEVER edit or delete an already-applied Flyway migration (`V*__*.sql`); always add a new versioned migration.
    - NEVER skip tests (`-x test`) or bypass formatting/architecture checks.
 5. **Testing Strategy:** Follow `.ai/skills/testing-strategy.md` (`docs/decisions/002-testing-strategy.md`): include unit, slice (`@WebMvcTest`/`@DataJpaTest`), Testcontainers PostgreSQL integration, and ArchUnit tests (never H2).
+6. **Documentation & OpenAPI Discipline:** Follow `.ai/skills/documentation-and-openapi.md` and calibrate Javadoc/comment depth to `.ai/developer-profile.md`. Keep `@RestController` classes free of OpenAPI annotations (use `*Api` interfaces, DTO `@Schema`, and `OpenApiConfig` global customizers), and update `.ai/developer-profile.md` as the developer's familiarity evolves.
 
 ## Verification Commands
 ### Scoped Verification (Single Module — Fast)

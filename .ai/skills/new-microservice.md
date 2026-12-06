@@ -11,6 +11,7 @@ Follow these steps whenever adding a new microservice under `services/<service-n
 4. **Gateway Route:** Register `/api/v1/<resource>/**` in `services/api-gateway/src/main/resources/application.yaml` and add/update a gateway routing test.
 5. **Service Scaffolding & Local Docs:**
    - Use strict package-by-feature under `db.peronella.<service>/` (`common/`, feature slices).
+   - Keep `@RestController` classes free of OpenAPI annotations: put Swagger docs on `<Feature>Api` interfaces, `@Schema` on DTOs, and global `ProblemDetail`/`X-Correlation-Id` schemas in `OpenApiConfig` (see `documentation-and-openapi.md`).
    - Create `services/<service-name>/AGENTS.md` documenting port, DB, routes, dependencies, and scoped test command.
 6. **Guardrails:** Copy baseline `BaseIntegrationTest` (Testcontainers `@ServiceConnection`) and `ArchitectureTest` (ArchUnit rules) from `services/sample-service`.
 7. **Verify:** Run full monorepo verification (`.\gradlew.bat spotlessApply check`) before merging.

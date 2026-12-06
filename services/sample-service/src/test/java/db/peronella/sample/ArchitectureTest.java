@@ -272,6 +272,16 @@ class ArchitectureTest {
             .dependOnClassesThat()
             .haveFullyQualifiedName("java.util.Calendar");
 
+    @ArchTest
+    static final ArchRule controllersMustNotCarryOpenApiAnnotations = noClasses()
+            .that()
+            .areAnnotatedWith(RestController.class)
+            .or()
+            .areAnnotatedWith(Controller.class)
+            .should()
+            .dependOnClassesThat()
+            .resideInAPackage("io.swagger.v3.oas.annotations..");
+
     private static ArchCondition<JavaClass> disableProxyBeanMethods() {
         return new ArchCondition<>("set @Configuration(proxyBeanMethods = false)") {
             @Override

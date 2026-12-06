@@ -7,6 +7,14 @@ import org.springframework.context.annotation.Configuration;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.cfg.DateTimeFeature;
 
+/**
+ * Service-wide Jackson 3 ({@code tools.jackson}) serialization defaults.
+ *
+ * <p>Uses {@link JsonMapperBuilderCustomizer} so Spring Boot retains its auto-configured modules
+ * instead of replacing the {@code JsonMapper} bean. Disabling numeric timestamps guarantees every
+ * {@code Instant} serializes as ISO-8601 UTC strings, and {@code NON_NULL} omits absent optional
+ * fields without breaking RFC 7807 {@code ProblemDetail} payloads.
+ */
 @Configuration(proxyBeanMethods = false)
 public class JacksonConfig {
 
