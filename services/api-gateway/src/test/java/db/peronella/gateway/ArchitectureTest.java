@@ -18,6 +18,8 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import org.jspecify.annotations.NullMarked;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Configuration;
 
 @AnalyzeClasses(packages = "db.peronella.gateway", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
@@ -50,7 +52,38 @@ class ArchitectureTest {
     static final ArchRule noGenericExceptions = NO_CLASSES_SHOULD_THROW_GENERIC_EXCEPTIONS;
 
     @ArchTest
+    static final ArchRule noLegacyDateOrCalendarTypes = noClasses()
+            .should()
+            .dependOnClassesThat()
+            .haveFullyQualifiedName("java.util.Date")
+            .orShould()
+            .dependOnClassesThat()
+            .haveFullyQualifiedName("java.util.Calendar");
+
+    @ArchTest
+    static final ArchRule configurationsMustDisableProxyBeanMethods = classes()
+            .that()
+            .areAnnotatedWith(Configuration.class)
+            .and()
+            .areNotAnnotatedWith(SpringBootApplication.class)
+            .should(disableProxyBeanMethods())
+            .allowEmptyShould(true);
+
+    @ArchTest
     static final ArchRule allPackagesMustBeNullMarked = classes().should(resideInNullMarkedPackage());
+
+    private static ArchCondition<JavaClass> disableProxyBeanMethods() {
+        return new ArchCondition<>("set @Configuration(proxyBeanMethods = false)") {
+            @Override
+            public void check(JavaClass javaClass, ConditionEvents events) {
+                Configuration configuration = javaClass.getAnnotationOfType(Configuration.class);
+                if (configuration.proxyBeanMethods()) {
+                    events.add(SimpleConditionEvent.violated(
+                            javaClass, javaClass.getName() + " must declare @Configuration(proxyBeanMethods = false)"));
+                }
+            }
+        };
+    }
 
     private static ArchCondition<JavaClass> resideInNullMarkedPackage() {
         return new ArchCondition<>("reside in a @NullMarked package") {

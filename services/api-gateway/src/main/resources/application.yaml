@@ -5,6 +5,9 @@ server:
 spring:
   application:
     name: api-gateway
+  threads:
+    virtual:
+      enabled: true
   lifecycle:
     timeout-per-shutdown-phase: 30s
   http:
@@ -49,7 +52,7 @@ management:
       application: ${spring.application.name}
   tracing:
     sampling:
-      probability: 1.0
+      probability: ${OTEL_TRACING_SAMPLING_PROBABILITY:1.0}
   opentelemetry:
     tracing:
       export:
