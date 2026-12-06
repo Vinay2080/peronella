@@ -2,6 +2,7 @@ package db.peronella.contracts.error;
 
 import java.time.Instant;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 
@@ -20,7 +21,7 @@ public final class ProblemDetails {
         return problem;
     }
 
-    public static ProblemDetail of(HttpStatus status, String title, String detail, String correlationId) {
+    public static ProblemDetail of(HttpStatus status, String title, String detail, @Nullable String correlationId) {
         ProblemDetail problem = of(status, title, detail);
         if (correlationId != null && !correlationId.isBlank()) {
             problem.setProperty(CORRELATION_ID_PROPERTY, correlationId);

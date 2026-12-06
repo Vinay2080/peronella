@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
+    api("org.jspecify:jspecify:1.0.0")
     api("org.springframework:spring-web")
 
     testImplementation("org.junit.jupiter:junit-jupiter")

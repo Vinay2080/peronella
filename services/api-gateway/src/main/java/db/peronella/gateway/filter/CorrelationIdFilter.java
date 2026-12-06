@@ -10,7 +10,7 @@ import java.io.IOException;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
-import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.MDC;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -25,16 +25,13 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
         String existing = request.getHeader(TracingHeaders.CORRELATION_ID);
-        String correlationId = (existing != null && !existing.isBlank())
-                ? existing
-                : UUID.randomUUID().toString();
+        String correlationId = TracingHeaders.resolveCorrelationId(existing);
 
         response.setHeader(TracingHeaders.CORRELATION_ID, correlationId);
         MDC.put(TracingHeaders.CORRELATION_ID_MDC_KEY, correlationId);
         try {
-            HttpServletRequest wrappedRequest = (existing != null && !existing.isBlank())
-                    ? request
-                    : new CorrelationIdRequestWrapper(request, correlationId);
+            HttpServletRequest wrappedRequest =
+                    correlationId.equals(existing) ? request : new CorrelationIdRequestWrapper(request, correlationId);
             filterChain.doFilter(wrappedRequest, response);
         } finally {
             MDC.remove(TracingHeaders.CORRELATION_ID_MDC_KEY);
@@ -51,7 +48,7 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
         }
 
         @Override
-        public String getHeader(String name) {
+        public @Nullable String getHeader(String name) {
             if (TracingHeaders.CORRELATION_ID.equalsIgnoreCase(name)) {
                 return correlationId;
             }
