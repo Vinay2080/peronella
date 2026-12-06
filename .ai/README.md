@@ -9,22 +9,35 @@
 | [`contract-change.md`](./skills/contract-change.md) | Editing shared DTOs, events, or errors in `libs/platform-contracts` |
 | [`bug-fix-and-log.md`](./skills/bug-fix-and-log.md) | Fixing bugs: failing test first → fix → entry in `docs/bug-log.md` |
 
-## 2. Global Development Skills (Merged by Stage)
-| Stage | Skill to say / `/command` | What it does |
-| --- | --- | --- |
-| **Understand repo** | `/spec-miner` | Reverse-engineers undocumented code into specs & architecture docs |
-| **Plan & challenge** | `/feature-forge` or `/brainstorming` → `/the-fool` | Turns rough ideas into specs, then stress-tests for blind spots |
-| **Build safely** | `/using-git-worktrees`, `/test-driven-development`, `/secure-code-guardian` | Isolated branch worktrees, red-green TDD, OWASP/auth/SQL security checks |
-| **Debug & test UI** | `/systematic-debugging`, `/debugging-code`, `/playwright-skill` | Root-cause tracing, live DAP breakpoints, or browser UI automation |
-| **Review & ship** | `/code-reviewer`, `/gstack-review`, `/verification-before-completion` | Diff/PR review, bug scan, and proof before merging |
+## 2. Global Dev Skill Packs (`~/.agents/skills/`)
 
-*(Full engineering suite `/gstack` routes automatically across planning, `/qa`, `/review`, and `/retro` if you say `/gstack`.)*
+### Superpowers (15 skills — structured dev workflow)
+- **Brainstorm & plan:** `/using-superpowers`, `/brainstorming`, `/writing-plans`, `/writing-skills`
+- **Execute & isolate:** `/using-git-worktrees`, `/executing-plans`, `/subagent-driven-development`, `/dispatching-parallel-agents`
+- **Debug, TDD & finish:** `/test-driven-development`, `/systematic-debugging`, `/requesting-code-review`, `/receiving-code-review`, `/verification-before-completion`, `/finishing-a-development-branch`, `/diagnosing-superpowers`
 
-## 3. Output & Focus Modes
-- `/i-have-adhd` — Short action-first steps, time estimates, no fluff (`"stop adhd mode"` to exit).
-- `/caveman` (or `/ultracave`) — Ultra-terse replies to cut tokens (`"stop caveman"` to exit).
+### gstack (70 skills — full engineering team workflows)
+- **Router (use when unsure):** `/gstack` (auto-picks the right gstack skill)
+- **Plan & challenge:** `/office-hours`, `/spec`, `/plan-ceo-review`, `/plan-eng-review`, `/plan-design-review`, `/plan-devex-review`, `/autoplan`, `/gstack-plan`
+- **Review & quality:** `/review`, `/gstack-review`, `/build-check`, `/health`, `/test-audit`, `/deslop-shared-libs`, `/codex`
+- **Browser, design & QA:** `/browse`, `/qa`, `/qa-only`, `/design-consultation`, `/design-review`, `/design-html`, `/design-motion`, `/design-shotgun`, `/scrape`
+- **Safety, ship & ops:** `/careful`, `/freeze`, `/unfreeze`, `/guard`, `/gstack-ship`, `/land-and-deploy`, `/document-generate`, `/document-release`, `/retro`, `/context-save`, `/context-restore`, `/learn` *(plus iOS/Cloud/GBrain helpers)*
 
-## 4. How to Activate
-1. **Slash command:** Type `/skill-name` (e.g., `/the-fool` or `/code-reviewer`).
-2. **Plain English:** Say what you need (e.g., *"Use feature-forge to spec an order service"*).
+### Caveman (22 skills — token savings & focused execution)
+- **Terse output modes:** `/caveman`, `/ultracave` (`/caveman ultra`), `/megacave` (`/caveman wenyan`), `/caveman-help`, `/caveman-stats`
+- **Git, review & context:** `/caveman-commit`, `/caveman-review`, `/caveman-compress`, `/caveman-explore`, `/cavecrew`, `/caveman-learn`
+- **Scoped build & fix:** `/investigate-first`, `/lean-build`, `/surgical-patch`, `/safe-refactor`, `/migration`, `/verify-and-stop` *(plus Caveman Cloud setup/spend tools)*
+
+### Focus Mode (1 skill)
+- `/i-have-adhd` — Short action-first steps, concrete time estimates, one next action (`"stop adhd mode"` to exit)
+
+### Dev Specialists (7 added skills)
+- **Understand & spec:** `/spec-miner` (reverse-engineer undocumented code), `/feature-forge` (specs + EARS acceptance criteria)
+- **Challenge:** `/the-fool` (devil's advocate, pre-mortem, red-team)
+- **Security & review:** `/secure-code-guardian` (OWASP, auth, SQL/input safety), `/code-reviewer` (diff bugs, N+1, architecture)
+- **Debug & UI test:** `/debugging-code` (live DAP breakpoints/stack), `/playwright-skill` (browser flow automation)
+
+## 3. How to Activate
+1. **Slash command:** Type `/skill-name` (e.g., `/gstack`, `/the-fool`, `/caveman`, `/i-have-adhd`).
+2. **Plain English:** Say what you need (e.g., *"Use superpowers TDD and systematic-debugging"* or *"Run code-reviewer"*).
 3. **Not sure?** Ask: *"Which skill should we use for this?"*
