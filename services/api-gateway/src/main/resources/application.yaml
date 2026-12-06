@@ -1,9 +1,16 @@
 server:
   port: ${SERVER_PORT:8080}
+  shutdown: graceful
 
 spring:
   application:
     name: api-gateway
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  http:
+    clients:
+      connect-timeout: 2s
+      read-timeout: 10s
   cloud:
     gateway:
       server:
@@ -14,14 +21,32 @@ spring:
               predicates:
                 - Path=/api/v1/sample/**
 
+logging:
+  structured:
+    format:
+      console: ${LOG_FORMAT:ecs}
+
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics,prometheus
   endpoint:
     health:
       show-details: when-authorized
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
   tracing:
     sampling:
       probability: 1.0

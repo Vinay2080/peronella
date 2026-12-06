@@ -1,14 +1,24 @@
 server:
   port: ${SERVER_PORT:8081}
+  shutdown: graceful
 
 spring:
   application:
     name: sample-service
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  http:
+    clients:
+      connect-timeout: 2s
+      read-timeout: 5s
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/sample_db}
     username: ${DB_USERNAME:peronella}
     password: ${DB_PASSWORD:peronella}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      connection-timeout: 3000
+      maximum-pool-size: ${DB_POOL_SIZE:10}
   jpa:
     open-in-view: false
     hibernate:
@@ -24,14 +34,32 @@ spring:
     problemdetails:
       enabled: true
 
+logging:
+  structured:
+    format:
+      console: ${LOG_FORMAT:ecs}
+
 management:
   endpoints:
     web:
       exposure:
-        include: health,info,flyway
+        include: health,info,metrics,prometheus,flyway
   endpoint:
     health:
       show-details: when-authorized
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
   tracing:
     sampling:
       probability: 1.0

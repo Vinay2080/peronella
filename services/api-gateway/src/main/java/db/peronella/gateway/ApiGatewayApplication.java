@@ -11,7 +11,7 @@ public class ApiGatewayApplication {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
     }
 
-    public static void main(String[] args) {
+    void main(String[] args) {
         SpringApplication.run(ApiGatewayApplication.class, args);
     }
 }
