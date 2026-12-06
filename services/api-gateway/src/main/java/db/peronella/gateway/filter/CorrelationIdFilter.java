@@ -17,6 +17,14 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+/**
+ * Gateway edge filter guaranteeing every inbound and outbound HTTP exchange carries a safe {@value
+ * TracingHeaders#CORRELATION_ID}.
+ *
+ * <p><b>Why this lives at {@link Ordered#HIGHEST_PRECEDENCE}:</b> runs before routing, metrics, and
+ * security filters so every log line emitted during gateway processing includes {@code
+ * correlationId} in MDC and every downstream microservice receives the sanitized header.
+ */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class CorrelationIdFilter extends OncePerRequestFilter {
@@ -25,19 +33,24 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
         String existing = request.getHeader(TracingHeaders.CORRELATION_ID);
+        // Reject missing/unsafe values (e.g., CR/LF header-injection attempts) before propagating or logging.
         String correlationId = TracingHeaders.resolveCorrelationId(existing);
 
         response.setHeader(TracingHeaders.CORRELATION_ID, correlationId);
         MDC.put(TracingHeaders.CORRELATION_ID_MDC_KEY, correlationId);
         try {
+            // Servlet requests are read-only; wrap only when we generated/replaced the header so
+            // Spring Cloud Gateway forwards the sanitized X-Correlation-Id downstream.
             HttpServletRequest wrappedRequest =
                     correlationId.equals(existing) ? request : new CorrelationIdRequestWrapper(request, correlationId);
             filterChain.doFilter(wrappedRequest, response);
         } finally {
+            // Mandatory on pooled/virtual threads so correlation IDs never leak to unrelated requests.
             MDC.remove(TracingHeaders.CORRELATION_ID_MDC_KEY);
         }
     }
 
+    /** Overrides read-only Servlet request headers to expose the resolved correlation ID downstream. */
     private static final class CorrelationIdRequestWrapper extends HttpServletRequestWrapper {
 
         private final String correlationId;
@@ -57,6 +70,7 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
 
         @Override
         public Enumeration<String> getHeaders(String name) {
+            // Gateway header forwarding inspects getHeaders() + getHeaderNames(), not just getHeader().
             if (TracingHeaders.CORRELATION_ID.equalsIgnoreCase(name)) {
                 return Collections.enumeration(List.of(correlationId));
             }

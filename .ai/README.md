@@ -9,6 +9,8 @@
 | [`contract-change.md`](./skills/contract-change.md) | Editing shared DTOs, events, or errors in `libs/platform-contracts` |
 | [`bug-fix-and-log.md`](./skills/bug-fix-and-log.md) | Fixing bugs: failing test first → fix → entry in `docs/bug-log.md` |
 | [`testing-strategy.md`](./skills/testing-strategy.md) | Every feature/service: required Unit, Slice, Testcontainers, ArchUnit & Contract tests |
+| [`documentation-and-openapi.md`](./skills/documentation-and-openapi.md) | Every API, service, filter, or contract: skinny-controller OpenAPI (`*Api` + `OpenApiConfig`) & adaptive Javadoc/comments |
+| [`developer-profile.md`](./developer-profile.md) | Persistent adaptive profile controlling what Javadocs/comments skip vs. explain in depth |
 
 ## 2. Global Dev Skill Packs (`~/.agents/skills/`)
 

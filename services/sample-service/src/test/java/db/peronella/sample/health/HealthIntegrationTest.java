@@ -74,4 +74,31 @@ class HealthIntegrationTest extends BaseIntegrationTest {
                 .expectStatus()
                 .isOk();
     }
+
+    @Test
+    void openApiSpecIncludesHealthApiAndGlobalPlatformContracts() {
+        restTestClient
+                .get()
+                .uri("/v3/api-docs")
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.paths['/api/v1/sample/health'].get.tags[0]")
+                .isEqualTo("Health")
+                .jsonPath("$.paths['/api/v1/sample/health'].get.summary")
+                .isEqualTo("Get sample service health status")
+                .jsonPath("$.paths['/api/v1/sample/health'].get.responses['200'].headers['X-Correlation-Id'].$ref")
+                .isEqualTo("#/components/headers/CorrelationIdHeader")
+                .jsonPath(
+                        "$.paths['/api/v1/sample/health'].get.responses['400'].content['application/problem+json'].schema.$ref")
+                .isEqualTo("#/components/schemas/ProblemDetail")
+                .jsonPath(
+                        "$.paths['/api/v1/sample/health'].get.responses['500'].content['application/problem+json'].schema.$ref")
+                .isEqualTo("#/components/schemas/ProblemDetail")
+                .jsonPath("$.components.schemas.ProblemDetail.properties.correlationId.type")
+                .isEqualTo("string")
+                .jsonPath("$.components.schemas.HealthResponse.properties.status.example")
+                .isEqualTo("UP");
+    }
 }
