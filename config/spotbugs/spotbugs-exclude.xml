@@ -17,10 +17,4 @@
         </Or>
         <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
     </Match>
-
-    <!-- FindSecBugs flags JAX-RS/Spring Web endpoints for CSRF unless Spring Security is on the classpath;
-         handled in Phase 3 (Spring Security) and stateless JWT API design. -->
-    <Match>
-        <Bug pattern="SPRING_CSRF_UNRESTRICTED_REQUEST_MAPPING,SPRING_ENDPOINT"/>
-    </Match>
 </FindBugsFilter>
