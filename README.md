@@ -7,7 +7,7 @@ Built on strict DB-per-service isolation, compile-time null/static safety, ArchU
 ## Stack
 - **Language & Frameworks:** Java 25 (LTS), Spring Boot `4.2.0`, Spring Cloud `2026.0.0` (Gateway Web MVC)
 - **Build & Quality:** Gradle Kotlin DSL (`build-logic/` + `libs.versions.toml`), Spotless, ErrorProne + NullAway (JSpecify), SpotBugs + FindSecBugs, ArchUnit
-- **Data, Messaging & Observability:** PostgreSQL 18 + Flyway, Apache Kafka (KRaft, Phase 0), OpenTelemetry LGTM (`localhost:3000`), Testcontainers
+- **Data, Messaging & Observability:** PostgreSQL 18 + Flyway, Apache Kafka (KRaft `:9092`, Kafka UI `:8085`), OpenTelemetry LGTM (`localhost:3000`), Testcontainers
 
 ## Documentation Map
 - **North Star & Roadmap:** [`docs/product-spec.md`](./docs/product-spec.md)
@@ -20,7 +20,7 @@ Built on strict DB-per-service isolation, compile-time null/static safety, ArchU
    ```powershell
    git config core.hooksPath .githooks
    ```
-2. Start local infrastructure (PostgreSQL 18 + Grafana OTel LGTM):
+2. Start local infrastructure (PostgreSQL 18, Kafka KRaft + UI, Grafana OTel LGTM):
    ```powershell
    docker compose up -d
    ```
