@@ -1,0 +1,30 @@
+# Skill: Decision-First Senior Design (Learn & Decide Before Coding)
+
+> **Core Principle:** Our goal is **not only to ship features**, but to **learn and raise every stage to senior-engineer quality**. The AI agent proposes and analyzes options; **the developer makes the final design decisions**.
+
+Before planning or writing code for any new feature, service, contract, refactor, or architectural step, you **MUST** pause and walk through these 4 steps with the developer:
+
+## 1. Plain-English Stage Framing ("What Are We Doing?")
+- State clearly in 2–4 bullets:
+  - What problem this step solves in the Spot GPU Exchange (`docs/product-spec.md`).
+  - Which module(s) and layer(s) (`domain/`, `application/`, `adapter/`, or feature slice) are involved.
+  - How it connects to what is already built.
+
+## 2. Decision Matrix (Present ALL Viable Options)
+- Identify every meaningful technical, architectural, schema, API, concurrency, or trade-off decision for this step (do **not** silently pick defaults on non-trivial choices).
+- For **each** decision, present:
+  - **The question / choice** clearly framed.
+  - **All viable options** (typically 2–4 real alternatives, including senior-level patterns and simpler alternatives).
+  - **Pros, Cons & Gotchas** for each option (latency, failure modes, coupling, testability, operational complexity).
+  - **Recommended option & why** (clearly marked as a recommendation, never forced).
+
+## 3. Wait for Developer Choice
+- Ask the developer to pick their preferred option for each decision (e.g., via `ask_question` or clear numbered choices) **before** locking the spec in `docs/tasks/<slug>.md` or writing implementation code.
+- If the developer chooses a suboptimal or risky option, briefly explain the risk and confirm — or help refine it to senior-grade quality.
+- Record major architectural choices as an ADR in `docs/decisions/` when appropriate (`documentation-and-adrs`).
+
+## 4. Elevate & Build
+- Only after decisions are confirmed:
+  1. Write/update the task spec (`docs/tasks/<slug>.md`) if the task spans `>1 service` or `>3 files` (`spec-before-code.md`).
+  2. Implement cleanly with senior-level invariants, tests (`testing-strategy.md`), and adaptive comments/Javadocs (`developer-profile.md`).
+  3. Continuously surface ways to make the current stage cleaner, safer, faster, or more observable.

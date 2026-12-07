@@ -18,15 +18,16 @@
 
 ## Strict Microservices Rules
 1. **Product Spec Alignment (Hard Rule):** Read [`docs/product-spec.md`](./docs/product-spec.md) before planning any new microservice, contract, or feature. Stay strictly within the active phase and never invent off-spec services or skip invariant/concurrency tests.
-2. **Database-per-Service:** A service must NEVER query another service's database, share schema tables, or share JPA `@Entity` classes.
-3. **Contracts Library Purity (`libs/platform-contracts`):** May ONLY hold immutable contracts, `DomainEvent` interfaces/records, tracing constants, and RFC 7807 `ProblemDetail` helpers. NEVER place Spring `@Service`, `@Repository`, `@Controller`, `@RestController`, or `@Entity` classes inside `libs/platform-contracts`.
-4. **Package-by-Feature / Hexagonal Boundaries:** Organize `sample-service` and `market-data-service` by feature under `db.peronella.<service>.<feature>` (`common/` only for cross-cutting config, exception handling, and shared web DTOs), and organize algorithmic/financial cores (`matching-service`, `settlement-ledger-service`) using Hexagonal packages (`domain/`, `application/`, `adapter/`) per `docs/architecture.md`.
-5. **Git & Migration Discipline:**
+2. **Decision-First Senior Design (Hard Rule):** Follow [`.ai/skills/decision-first-design.md`](./.ai/skills/decision-first-design.md) before planning or coding any feature, contract, schema, or refactor. Always explain clearly what we are doing, present **all viable options with senior-level trade-offs**, and let the user decide before locking specs or writing code.
+3. **Database-per-Service:** A service must NEVER query another service's database, share schema tables, or share JPA `@Entity` classes.
+4. **Contracts Library Purity (`libs/platform-contracts`):** May ONLY hold immutable contracts, `DomainEvent` interfaces/records, tracing constants, and RFC 7807 `ProblemDetail` helpers. NEVER place Spring `@Service`, `@Repository`, `@Controller`, `@RestController`, or `@Entity` classes inside `libs/platform-contracts`.
+5. **Package-by-Feature / Hexagonal Boundaries:** Organize `sample-service` and `market-data-service` by feature under `db.peronella.<service>.<feature>` (`common/` only for cross-cutting config, exception handling, and shared web DTOs), and organize algorithmic/financial cores (`matching-service`, `settlement-ledger-service`) using Hexagonal packages (`domain/`, `application/`, `adapter/`) per `docs/architecture.md`.
+6. **Git & Migration Discipline:**
    - NEVER commit directly to `main`. Always branch from `main` using `.ai/skills/git-branch-workflow.md`.
    - NEVER edit or delete an already-applied Flyway migration (`V*__*.sql`); always add a new versioned migration.
    - NEVER skip tests (`-x test`) or bypass formatting/architecture checks.
-6. **Testing Strategy:** Follow `.ai/skills/testing-strategy.md` (`docs/decisions/002-testing-strategy.md`): include unit, slice (`@WebMvcTest`/`@DataJpaTest`), Testcontainers PostgreSQL integration, ArchUnit tests (never H2), and phase-required concurrency/chaos invariant tests.
-7. **Documentation & OpenAPI Discipline:** Follow `.ai/skills/documentation-and-openapi.md` and calibrate Javadoc/comment depth to `.ai/developer-profile.md`. Keep `@RestController` classes free of OpenAPI annotations (use `*Api` interfaces, DTO `@Schema`, and `OpenApiConfig` global customizers), and update `.ai/developer-profile.md` as the developer's familiarity evolves.
+7. **Testing Strategy:** Follow `.ai/skills/testing-strategy.md` (`docs/decisions/002-testing-strategy.md`): include unit, slice (`@WebMvcTest`/`@DataJpaTest`), Testcontainers PostgreSQL integration, ArchUnit tests (never H2), and phase-required concurrency/chaos invariant tests.
+8. **Documentation & OpenAPI Discipline:** Follow `.ai/skills/documentation-and-openapi.md` and calibrate Javadoc/comment depth to `.ai/developer-profile.md`. Keep `@RestController` classes free of OpenAPI annotations (use `*Api` interfaces, DTO `@Schema`, and `OpenApiConfig` global customizers), and update `.ai/developer-profile.md` as the developer's familiarity evolves.
 
 ## Verification Commands
 ### Scoped Verification (Single Module — Fast)
