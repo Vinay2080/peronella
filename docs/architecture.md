@@ -13,7 +13,7 @@
 | `market-data-service` | `8084` | `market_data_db` | `/api/v1/markets` | Vertical Slice (`orderbook/`, `candles/`, `stream/`) | `PLANNED` |
 
 ## Shared Libraries
-- `libs/platform-contracts` (`db.peronella.contracts`): Immutable RFC 7807 `ProblemDetail` helpers (`ProblemDetails`), tracing headers (`TracingHeaders`), and versioned `DomainEvent` records (`TradeExecutedV1`, `OrderBookDeltaV1`, `MarketHaltedV1` planned in Phase 0). Must remain free of JPA, Spring Data, `@Service`, `@Repository`, and web controllers.
+- `libs/platform-contracts` (`db.peronella.contracts`): Immutable RFC 7807 `ProblemDetail` helpers (`ProblemDetails`), tracing headers (`TracingHeaders`), `ExchangeTopics`, `OrderSide`, and versioned `DomainEvent` records (`TradeExecutedV1`, `OrderBookDeltaV1`, `MarketHaltedV1`) using fixed-point `long` micro-dollars (`$1.00 = 1_000_000`). Must remain free of JPA, Spring Data, `@Service`, `@Repository`, and web controllers.
 
 ## Hybrid Communication Rules (Sync HTTP + Kafka KRaft)
 

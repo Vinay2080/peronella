@@ -134,8 +134,8 @@ All events are immutable Java `record` types in `libs/platform-contracts` implem
 
 ### Phase 0 — Lock North Star, Kafka Infra & Event Contracts
 - [x] Lock product spec, architecture alignment, and agent guardrails (`docs/product-spec.md`, `docs/architecture.md`, `AGENTS.md`, `README.md`)
-- [ ] Add single-node Apache Kafka (KRaft) to `compose.yaml` and provision `matching_db`, `ledger_db`, `market_data_db` in `infra/postgres/init-databases.sql`
-- [ ] Add immutable versioned event contracts (`TradeExecutedV1`, `OrderBookDeltaV1`, `MarketHaltedV1`) to `libs/platform-contracts` + ArchUnit & serialization unit tests
+- [x] Add single-node Apache Kafka (KRaft) to `compose.yaml` and provision `matching_db`, `ledger_db`, `market_data_db` in `infra/postgres/init-databases.sql`
+- [x] Add immutable versioned event contracts (`TradeExecutedV1`, `OrderBookDeltaV1`, `MarketHaltedV1`) to `libs/platform-contracts` + ArchUnit & serialization unit tests
 
 ### Phase 1 — `services/matching-service` (Algorithmic Core)
 - [ ] Scaffold `services/matching-service` (`:8082`, `matching_db`, Hexagonal `domain/`, `application/`, `adapter/`, ArchUnit suite)
