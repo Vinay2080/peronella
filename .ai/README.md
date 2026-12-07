@@ -4,6 +4,7 @@
 | Skill | When to use |
 | --- | --- |
 | [`git-branch-workflow.md`](./skills/git-branch-workflow.md) | Every change (`feat/`, `fix/`, `chore/` branch → verify → merge) |
+| [`decision-first-design.md`](./skills/decision-first-design.md) | **Before every plan or code change:** explain goal, present all design options & trade-offs, let developer decide |
 | [`spec-before-code.md`](./skills/spec-before-code.md) | Any task touching >1 service or >3 files (write spec in `docs/tasks/` first) |
 | [`new-microservice.md`](./skills/new-microservice.md) | Spinning up a new service under `services/` |
 | [`contract-change.md`](./skills/contract-change.md) | Editing shared DTOs, events, or errors in `libs/platform-contracts` |

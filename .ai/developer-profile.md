@@ -25,3 +25,4 @@ Update this file in the current feature/chore branch whenever:
 
 ## Calibration Log
 - **2026-12-06:** Initialized profile. Baseline skips basic RestController/constructor-DI boilerplate and prioritizes deep Javadoc/comments on headers, `ProblemDetails`, servlet/MDC filters, config traps, and service-layer domain logic.
+- **2026-12-07:** Added Decision-First Senior Design collaboration rule (`.ai/skills/decision-first-design.md`): developer's core goal is learning and reaching senior-level quality at every stage; always explain the plan clearly, present all viable design options with trade-offs, and let the developer choose before locking specs or writing code.
