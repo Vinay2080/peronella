@@ -59,7 +59,7 @@ public class GlobalExceptionHandler {
 
     /** Rejects syntactically invalid JSON or type mismatches without leaking Jackson internals. */
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    ProblemDetail handleHttpMessageNotReadable(HttpMessageNotReadableException ex) {
+    ProblemDetail handleHttpMessageNotReadable() {
         return ProblemDetails.of(
                 HttpStatus.BAD_REQUEST,
                 "Malformed Request",
