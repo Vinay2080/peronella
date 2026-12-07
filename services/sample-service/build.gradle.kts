@@ -1,5 +1,5 @@
 plugins {
-    id("org.springframework.boot")
+    id("peronella.spring-boot-service")
 }
 
 dependencies {
@@ -12,7 +12,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-opentelemetry")
     implementation("io.micrometer:micrometer-registry-prometheus")
     implementation("org.flywaydb:flyway-database-postgresql")
-    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1")
+    implementation(libs.springdoc.openapi.starter.webmvc.ui)
 
     runtimeOnly("org.postgresql:postgresql")
 
@@ -24,6 +24,6 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-opentelemetry-test")
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
     testImplementation("org.testcontainers:testcontainers-postgresql")
-    testImplementation("com.tngtech.archunit:archunit-junit6:1.5.1")
+    testImplementation(libs.archunit.junit6)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

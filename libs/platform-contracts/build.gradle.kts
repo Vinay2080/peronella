@@ -1,12 +1,13 @@
 plugins {
+    id("peronella.java-conventions")
     `java-library`
 }
 
 dependencies {
-    api("org.jspecify:jspecify:1.0.0")
+    api(libs.jspecify)
     api("org.springframework:spring-web")
 
     testImplementation("org.junit.jupiter:junit-jupiter")
-    testImplementation("com.tngtech.archunit:archunit-junit6:1.5.1")
+    testImplementation(libs.archunit.junit6)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
