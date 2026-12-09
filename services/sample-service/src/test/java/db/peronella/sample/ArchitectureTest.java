@@ -282,6 +282,65 @@ class ArchitectureTest {
             .dependOnClassesThat()
             .resideInAPackage("io.swagger.v3.oas.annotations..");
 
+    @ArchTest
+    static final ArchRule noDeprecatedSpringNullabilityAnnotations =
+            noClasses().should().dependOnClassesThat().resideInAPackage("org.springframework.lang..");
+
+    @ArchTest
+    static final ArchRule noLegacyJackson2Databind = noClasses()
+            .should()
+            .dependOnClassesThat()
+            .resideInAnyPackage(
+                    "com.fasterxml.jackson.databind..",
+                    "com.fasterxml.jackson.core..",
+                    "com.fasterxml.jackson.datatype..");
+
+    @ArchTest
+    static final ArchRule noLegacyJavaxEePackages = noClasses()
+            .should()
+            .dependOnClassesThat()
+            .resideInAnyPackage(
+                    "javax.persistence..",
+                    "javax.validation..",
+                    "javax.servlet..",
+                    "javax.annotation..",
+                    "javax.transaction..");
+
+    @org.junit.jupiter.api.Test
+    void testClassesMustNotUseDeprecatedOrRemovedApis() {
+        var allClasses =
+                new com.tngtech.archunit.core.importer.ClassFileImporter().importPackages("db.peronella.sample");
+        noClasses()
+                .should()
+                .dependOnClassesThat()
+                .haveFullyQualifiedName("org.springframework.web.client.RestTemplate")
+                .orShould()
+                .dependOnClassesThat()
+                .haveFullyQualifiedName("org.springframework.boot.test.web.client.TestRestTemplate")
+                .orShould()
+                .dependOnClassesThat()
+                .haveFullyQualifiedName("org.springframework.boot.resttestclient.TestRestTemplate")
+                .orShould()
+                .dependOnClassesThat()
+                .haveFullyQualifiedName("org.springframework.boot.test.mock.mockito.MockBean")
+                .orShould()
+                .dependOnClassesThat()
+                .haveFullyQualifiedName("org.springframework.boot.test.mock.mockito.SpyBean")
+                .orShould()
+                .dependOnClassesThat()
+                .resideInAnyPackage(
+                        "org.springframework.lang..",
+                        "com.fasterxml.jackson.databind..",
+                        "com.fasterxml.jackson.core..",
+                        "com.fasterxml.jackson.datatype..",
+                        "javax.persistence..",
+                        "javax.validation..",
+                        "javax.servlet..",
+                        "javax.annotation..",
+                        "javax.transaction..")
+                .check(allClasses);
+    }
+
     private static ArchCondition<JavaClass> disableProxyBeanMethods() {
         return new ArchCondition<>("set @Configuration(proxyBeanMethods = false)") {
             @Override
