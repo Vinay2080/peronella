@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Peronella Phase 1 — Matching Service Workflows</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #162032;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --purple: #a78bfa;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px 20px 64px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; }
+
+    header {
+      margin-bottom: 28px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); margin: 0; max-width: 72ch; font-size: 15px; }
+
+    .nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 18px 0 28px;
+    }
+    .nav a {
+      text-decoration: none;
+      color: var(--text);
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      transition: border-color .15s;
+    }
+    .nav a:hover { border-color: var(--accent); color: var(--accent); }
+
+    section.card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin-bottom: 22px;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    h2 { margin: 0; font-size: 20px; }
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--green);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      white-space: nowrap;
+    }
+    .why { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+
+    /* Step flow */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+    .step {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      position: relative;
+    }
+    .step-num {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .step strong { display: block; font-size: 14px; margin-bottom: 4px; }
+    .step span { display: block; font-size: 13px; color: var(--muted); }
+
+    /* Two-column compare */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 15px;
+      font-size: 13.5px;
+    }
+    .box.good { border-color: rgba(52, 211, 153, 0.45); }
+    .box.warn { border-color: rgba(248, 113, 113, 0.45); }
+    .box-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      margin-bottom: 6px;
+    }
+    .good .box-title { color: var(--green); }
+    .warn .box-title { color: var(--red); }
+    .neutral .box-title { color: var(--amber); }
+
+    code {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      background: rgba(15, 23, 42, 0.75);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #bae6fd;
+    }
+
+    svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      margin: 12px 0 6px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .pill {
+      font-size: 12.5px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--muted);
+    }
+    .pill b { color: var(--text); }
+
+    footer {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      margin-top: 28px;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Peronella · Phase 1 Visual Guide</div>
+    <h1>How <code>matching-service</code> Works Step by Step</h1>
+    <p class="sub">
+      Every order is a sequence of clean hand-offs. Below is the full pipeline first, followed by the exact
+      step-by-step workflow and chosen solution for each of the <strong>5 design decisions</strong>.
+    </p>
+  </header>
+
+  <nav class="nav">
+    <a href="#big-picture">Big Picture</a>
+    <a href="#case-1">1. Single-Writer Queue</a>
+    <a href="#case-2">2. WAL + Outbox Recovery</a>
+    <a href="#case-3">3. Self-Trade Prevention</a>
+    <a href="#case-4">4. Circuit Breaker</a>
+    <a href="#case-5">5. Escrow Port Boundary</a>
+  </nav>
+
+  <!-- BIG PICTURE -->
+  <section id="big-picture" class="card">
+    <div class="card-head">
+      <h2>0. Big Picture: One Order from HTTP Request to Response</h2>
+      <span class="badge">Hexagonal Architecture</span>
+    </div>
+    <p class="why">
+      Think of <code>matching-service</code> as 3 concentric rings: Web/DB on the outside (<code>adapter/</code>),
+      workflow coordinator in the middle (<code>application/</code>), and pure-Java math/DSA in the center (<code>domain/</code>).
+    </p>
+
+    <svg viewBox="0 0 900 135" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="End-to-end order pipeline">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+        </marker>
+      </defs>
+      <g font-family="system-ui, sans-serif" font-size="12" text-anchor="middle">
+        <rect x="14" y="28" width="132" height="72" rx="10" fill="#0f172a" stroke="#38bdf8"/>
+        <text x="80" y="55" fill="#38bdf8" font-weight="700">1. Web Adapter</text>
+        <text x="80" y="74" fill="#cbd5e1">OrderController</text>
+        <text x="80" y="90" fill="#94a3b8">POST /api/v1/orders</text>
+
+        <line x1="146" y1="64" x2="178" y2="64" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+
+        <rect x="182" y="28" width="144" height="72" rx="10" fill="#0f172a" stroke="#a78bfa"/>
+        <text x="254" y="55" fill="#a78bfa" font-weight="700">2. Escrow Port</text>
+        <text x="254" y="74" fill="#cbd5e1">Reserve funds (BID)</text>
+        <text x="254" y="90" fill="#94a3b8">Stub now · Ledger Ph.2</text>
+
+        <line x1="326" y1="64" x2="358" y2="64" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+
+        <rect x="362" y="28" width="154" height="72" rx="10" fill="#0f172a" stroke="#34d399"/>
+        <text x="439" y="55" fill="#34d399" font-weight="700">3. Market Executor</text>
+        <text x="439" y="74" fill="#cbd5e1">1 thread / marketSymbol</text>
+        <text x="439" y="90" fill="#94a3b8">No locks in book</text>
+
+        <line x1="516" y1="64" x2="548" y2="64" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+
+        <rect x="552" y="28" width="154" height="72" rx="10" fill="#0f172a" stroke="#fbbf24"/>
+        <text x="629" y="55" fill="#fbbf24" font-weight="700">4. LimitOrderBook</text>
+        <text x="629" y="74" fill="#cbd5e1">Pure Java DSA match</text>
+        <text x="629" y="90" fill="#94a3b8">STP + Circuit Breaker</text>
+
+        <line x1="706" y1="64" x2="738" y2="64" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+
+        <rect x="742" y="28" width="144" height="72" rx="10" fill="#0f172a" stroke="#38bdf8"/>
+        <text x="814" y="55" fill="#38bdf8" font-weight="700">5. One Postgres TX</text>
+        <text x="814" y="74" fill="#cbd5e1">WAL + outbox_events</text>
+        <text x="814" y="90" fill="#94a3b8">Then HTTP 200/201</text>
+      </g>
+    </svg>
+  </section>
+
+  <!-- CASE 1 -->
+  <section id="case-1" class="card">
+    <div class="card-head">
+      <h2>Case 1: Single-Writer Execution per Market</h2>
+      <span class="badge">Choice: Partitioned Single-Thread Executor</span>
+    </div>
+    <p class="why">
+      <strong>Problem:</strong> Two users click "Buy" and "Cancel" on the exact same GPU market at the exact same microsecond.
+      If two threads mutate the <code>TreeMap</code> + linked list together, pointers break or an order gets both filled AND canceled.
+    </p>
+
+    <svg viewBox="0 0 900 170" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Partitioned executor diagram">
+      <defs>
+        <marker id="arrow1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+        </marker>
+      </defs>
+      <g font-family="system-ui, sans-serif" font-size="12">
+        <rect x="16" y="18" width="185" height="44" rx="8" fill="#0f172a" stroke="#64748b"/>
+        <text x="108" y="38" text-anchor="middle" fill="#e2e8f0" font-weight="600">HTTP Virtual Thread 1</text>
+        <text x="108" y="54" text-anchor="middle" fill="#94a3b8">Fill H100-US-EAST</text>
+
+        <rect x="16" y="72" width="185" height="44" rx="8" fill="#0f172a" stroke="#64748b"/>
+        <text x="108" y="92" text-anchor="middle" fill="#e2e8f0" font-weight="600">HTTP Virtual Thread 2</text>
+        <text x="108" y="108" text-anchor="middle" fill="#94a3b8">Cancel H100-US-EAST</text>
+
+        <rect x="16" y="124" width="185" height="34" rx="8" fill="#0f172a" stroke="#64748b"/>
+        <text x="108" y="145" text-anchor="middle" fill="#94a3b8">Thread 3: Order A100-EU</text>
+
+        <line x1="201" y1="40" x2="270" y2="58" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow1)"/>
+        <line x1="201" y1="94" x2="270" y2="70" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow1)"/>
+        <line x1="201" y1="141" x2="270" y2="141" stroke="#34d399" stroke-width="2" marker-end="url(#arrow1)"/>
+
+        <rect x="276" y="24" width="265" height="72" rx="10" fill="#0f172a" stroke="#38bdf8"/>
+        <text x="408" y="47" text-anchor="middle" fill="#38bdf8" font-weight="700">Executor["H100-US-EAST"]</text>
+        <text x="408" y="66" text-anchor="middle" fill="#cbd5e1">FIFO Queue: [Fill] → then [Cancel]</text>
+        <text x="408" y="83" text-anchor="middle" fill="#94a3b8">Runs one after another on 1 thread</text>
+
+        <rect x="276" y="114" width="265" height="44" rx="10" fill="#0f172a" stroke="#34d399"/>
+        <text x="408" y="135" text-anchor="middle" fill="#34d399" font-weight="700">Executor["A100-EU"] (Parallel!)</text>
+        <text x="408" y="150" text-anchor="middle" fill="#94a3b8">Different market = separate thread</text>
+
+        <line x1="541" y1="60" x2="605" y2="60" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow1)"/>
+
+        <rect x="611" y="24" width="272" height="72" rx="10" fill="#0f172a" stroke="#fbbf24"/>
+        <text x="747" y="48" text-anchor="middle" fill="#fbbf24" font-weight="700">Deterministic Result</text>
+        <text x="747" y="67" text-anchor="middle" fill="#e2e8f0">1st: Fill succeeds → FILLED</text>
+        <text x="747" y="84" text-anchor="middle" fill="#f87171">2nd: Cancel sees empty → 409 ALREADY_FILLED</text>
+      </g>
+    </svg>
+
+    <div class="grid-2">
+      <div class="box good">
+        <div class="box-title">Why Our Solution Wins</div>
+        <code>LimitOrderBook</code> stays 100% single-threaded &amp; lock-free. No <code>synchronized</code> bugs, strict arrival order, and distinct GPU markets still scale in parallel across CPU cores.
+      </div>
+      <div class="box neutral">
+        <div class="box-title">Alternatives Not Chosen</div>
+        <strong>ReentrantLock:</strong> Easy to forget locking a method, risk of thread pinning.<br/>
+        <strong>LMAX Disruptor:</strong> Overkill when Postgres WAL takes ~1–3 ms anyway.
+      </div>
+    </div>
+  </section>
+
+  <!-- CASE 2 -->
+  <section id="case-2" class="card">
+    <div class="card-head">
+      <h2>Case 2: Command-Sourced WAL + Outbox (Crash Recovery)</h2>
+      <span class="badge">Choice: Synchronous WAL + Outbox in 1 TX</span>
+    </div>
+    <p class="why">
+      <strong>Problem:</strong> The order book lives in RAM for speed, but RAM disappears if the JVM crashes.
+      And if we write to the book without saving to Kafka's outbox atomically, money settlement never happens.
+    </p>
+
+    <div class="steps">
+      <div class="step">
+        <span class="step-num">STEP 1 · PREPARE</span>
+        <strong>Freeze Inputs</strong>
+        <span>Assign <code>orderId</code>, <code>occurredAt</code>, and <code>marketSeq</code> before running the book.</span>
+      </div>
+      <div class="step">
+        <span class="step-num">STEP 2 · MATCH (RAM)</span>
+        <strong>Run LimitOrderBook</strong>
+        <span>Produces trades, book deltas, and maybe a circuit-breaker halt in memory.</span>
+      </div>
+      <div class="step">
+        <span class="step-num">STEP 3 · 1 POSTGRES TX</span>
+        <strong>Save WAL + Outbox</strong>
+        <span>Insert 1 row into <code>wal_entries</code> + N rows into <code>outbox_events</code> atomically.</span>
+      </div>
+      <div class="step">
+        <span class="step-num">STEP 4 · ACK</span>
+        <strong>Reply to Caller</strong>
+        <span>Only return HTTP <code>200/201</code> after Postgres confirms commit on disk.</span>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="box warn">
+        <div class="box-title">Failure Path A: DB Save Fails</div>
+        Memory changed in Step 2, then Step 3 throws an error. We immediately rebuild that market's in-memory book from Postgres <code>wal_entries</code> and return <code>500</code>. RAM never lies.
+      </div>
+      <div class="box good">
+        <div class="box-title">Failure Path B: Power Cut / Pod Restart</div>
+        On startup, <code>matching-service</code> reads all <code>wal_entries</code> ordered by <code>market_seq</code> and feeds them into a fresh <code>LimitOrderBook</code> (without writing new outbox rows). Exact byte-for-byte book restored!
+      </div>
+    </div>
+  </section>
+
+  <!-- CASE 3 -->
+  <section id="case-3" class="card">
+    <div class="card-head">
+      <h2>Case 3: Self-Trade Prevention (STP)</h2>
+      <span class="badge">Choice: CANCEL_TAKER default + per-order StpMode</span>
+    </div>
+    <p class="why">
+      <strong>Problem:</strong> Account <code>Org-42</code> already has a resting SELL order at <code>$2.50</code>, and later submits a BUY order at <code>$2.50</code>.
+      Trading with yourself fakes volume and triggers pointless ledger fees.
+    </p>
+
+    <div class="steps">
+      <div class="step">
+        <span class="step-num">STEP 1</span>
+        <strong>Inspect Best Maker</strong>
+        <span>Incoming BUY peeks at the head of the lowest ASK queue (<code>$2.50</code>).</span>
+      </div>
+      <div class="step">
+        <span class="step-num">STEP 2</span>
+        <strong>Compare Accounts</strong>
+        <span>Check <code>incoming.accountId.equals(maker.accountId)</code> before filling.</span>
+      </div>
+      <div class="step">
+        <span class="step-num">STEP 3</span>
+        <strong>Apply StpMode</strong>
+        <span>If equal, stop and execute the chosen STP rule instead of creating a trade.</span>
+      </div>
+    </div>
+
+    <div class="pill-row">
+      <div class="pill"><b>CANCEL_TAKER (Default):</b> Cancel remaining incoming order; resting maker keeps its FIFO place in the queue.</div>
+      <div class="pill"><b>CANCEL_MAKER (Optional):</b> Remove resting maker in <code>O(1)</code> and let incoming order keep sweeping.</div>
+      <div class="pill"><b>CANCEL_BOTH (Optional):</b> Cancel both colliding orders immediately.</div>
+    </div>
+  </section>
+
+  <!-- CASE 4 -->
+  <section id="case-4" class="card">
+    <div class="card-head">
+      <h2>Case 4: Ring-Buffer Volatility Circuit Breaker</h2>
+      <span class="badge">Choice: Sliding Ring Buffer + Timed Auto-Resume</span>
+    </div>
+    <p class="why">
+      <strong>Problem:</strong> A fat-finger order or flash crash sweeps the book and spikes GPU prices +30% in 2 seconds.
+      We need to pause matching automatically before chaos cascades.
+    </p>
+
+    <div class="steps">
+      <div class="step">
+        <span class="step-num">STEP 1 · RECORD</span>
+        <strong>Push to Ring Buffer</strong>
+        <span>Each trade writes <code>(priceMicros, timestamp)</code> into a fixed-size circular array (<code>O(1)</code>, zero allocations).</span>
+      </div>
+      <div class="step">
+        <span class="step-num">STEP 2 · CHECK SWING</span>
+        <strong>Compare Min vs Max</strong>
+        <span>Look at trades inside the active time window (e.g. 60s). Compute basis-point swing.</span>
+      </div>
+      <div class="step">
+        <span class="step-num">STEP 3 · TRIP BREAKER</span>
+        <strong>Halt &amp; Emit Event</strong>
+        <span>If swing &gt; limit (e.g. 15%): set <code>haltedUntil = now + haltDurationMillis</code> and emit <code>MarketHaltedV1</code>.</span>
+      </div>
+      <div class="step">
+        <span class="step-num">STEP 4 · REJECT &amp; RESUME</span>
+        <strong>409/503 → Auto-Resume</strong>
+        <span>Orders arriving before <code>haltedUntil</code> get a <code>ProblemDetail</code> error; once the clock passes it, trading resumes automatically.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- CASE 5 -->
+  <section id="case-5" class="card">
+    <div class="card-head">
+      <h2>Case 5: Hexagonal Escrow Boundary (Phase 1 → Phase 2)</h2>
+      <span class="badge">Choice: Define EscrowPort Now + Local Stub</span>
+    </div>
+    <p class="why">
+      <strong>Problem:</strong> <code>settlement-ledger-service</code> (which holds real buyer money in escrow) isn't built until Phase 2.
+      If we skip the escrow call today, we'd have to rewrite our core order workflow next phase.
+    </p>
+
+    <svg viewBox="0 0 900 140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hexagonal EscrowPort swap">
+      <defs>
+        <marker id="arrow5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+        </marker>
+      </defs>
+      <g font-family="system-ui, sans-serif" font-size="12">
+        <rect x="20" y="34" width="245" height="70" rx="10" fill="#0f172a" stroke="#38bdf8"/>
+        <text x="142" y="59" text-anchor="middle" fill="#38bdf8" font-weight="700">MatchingApplicationService</text>
+        <text x="142" y="78" text-anchor="middle" fill="#cbd5e1">Calls escrowPort.reserveHold(...)</text>
+        <text x="142" y="94" text-anchor="middle" fill="#94a3b8">Never knows HTTP vs Stub</text>
+
+        <line x1="265" y1="69" x2="320" y2="69" stroke="#a78bfa" stroke-width="2" marker-end="url(#arrow5)"/>
+
+        <rect x="326" y="34" width="210" height="70" rx="10" fill="#0f172a" stroke="#a78bfa"/>
+        <text x="431" y="59" text-anchor="middle" fill="#a78bfa" font-weight="700">«interface» EscrowPort</text>
+        <text x="431" y="78" text-anchor="middle" fill="#cbd5e1">reserveHold() / releaseHold()</text>
+        <text x="431" y="94" text-anchor="middle" fill="#94a3b8">Lives in application/port/out</text>
+
+        <line x1="536" y1="54" x2="600" y2="38" stroke="#34d399" stroke-width="2" marker-end="url(#arrow5)"/>
+        <line x1="536" y1="84" x2="600" y2="100" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow5)"/>
+
+        <rect x="606" y="14" width="274" height="48" rx="8" fill="#0f172a" stroke="#34d399"/>
+        <text x="743" y="35" text-anchor="middle" fill="#34d399" font-weight="700">Phase 1: StubEscrowAdapter</text>
+        <text x="743" y="52" text-anchor="middle" fill="#94a3b8">Returns deterministic holdId locally</text>
+
+        <rect x="606" y="76" width="274" height="48" rx="8" fill="#0f172a" stroke="#fbbf24"/>
+        <text x="743" y="97" text-anchor="middle" fill="#fbbf24" font-weight="700">Phase 2: HttpEscrowAdapter</text>
+        <text x="743" y="114" text-anchor="middle" fill="#94a3b8">RestClient → settlement-ledger-service:8083</text>
+      </g>
+    </svg>
+  </section>
+
+  <footer>
+    Peronella Spot GPU Exchange · See <code>docs/tasks/007-phase1-matching-service.md</code> when ready to proceed.
+  </footer>
+</div>
+</body>
+</html>

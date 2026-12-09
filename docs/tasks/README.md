@@ -1,8 +1,52 @@
-# Task Specifications
+# Task Specifications & Sub-Phase Workflow
 
-Create a specification file in `docs/tasks/<slug>.md` and obtain user approval before editing code whenever a task spans **more than 1 service** or **more than 3 files** (see `.ai/skills/spec-before-code.md`).
+> **North Star:** Every task and sub-phase aligns strictly with [`docs/product-spec.md`](../product-spec.md). Before planning or coding any change, follow [`.ai/skills/decision-first-design.md`](../../.ai/skills/decision-first-design.md) and [`.ai/skills/spec-before-code.md`](../../.ai/skills/spec-before-code.md).
 
-## Task Spec Template
+## 1. Sub-Phase Workflow (Sustainable Learning Pace)
+
+We deliberately avoid implementing an entire service or dumping dozens of classes in one step.
+
+1. **Master Phase Roadmap ([`000-phase-roadmap.md`](./000-phase-roadmap.md)):**
+   - Lists every project phase in order, marking which phase is `ACTIVE`.
+   - Future phases remain high-level until the active phase is signed off.
+2. **File Sizing Rule:**
+   - **Small / focused phases** (e.g., Phase 0) live in a single markdown file (`006-phase0-kafka-and-contracts.md`).
+   - **Heavy / complex phases** (`matching-service`, `settlement-ledger-service`, `market-data-service`) are split into a short phase overview (`007-...md`) plus numbered sub-phase specs (`007a-...md`, `007b-...md`, etc.). If any spec grows hard to scan, split it further.
+3. **Sub-Phase Scope (`2–4` Classes or 1 Tight Slice):**
+   - Each sub-phase introduces only `2–4` production classes (or one tightly scoped slice) so you can read every line, reason about edge cases, and verify invariants independently.
+4. **Learning & Review Gate (Mandatory Between Sub-Phases):**
+   - Inspect the generated/modified code together.
+   - Review the sub-phase edge cases and DSA/system-design concepts.
+   - Run the scoped verification command (`spotlessApply` + `check`).
+   - Log any real bugs discovered in [`docs/bug-log.md`](../bug-log.md) (`.ai/skills/bug-fix-and-log.md`).
+   - Obtain **explicit developer sign-off** before starting the next sub-phase.
+
+---
+
+## 2. Sub-Phase Spec Template
+
+```markdown
+# Sub-Phase <ID>: <Title>
+
+- **Parent Phase:** [Phase X](./00X-....md)
+- **Status:** `[ ]` Not Started
+
+## 1. What We Are Building (2–4 Classes)
+- Exact list of files/classes to create or modify.
+
+## 2. Plain-English Explanation & Concepts Taught
+- What these classes do and which DSA / Hexagonal / concurrency invariant they prove.
+
+## 3. Edge Cases to Think Through
+- Bullet list of concrete edge cases and invariants.
+
+## 4. Verification & Sign-Off Gate
+- Tests to write + exact `./gradlew` command to run before moving to the next sub-phase.
+```
+
+---
+
+## 3. Standard Task Spec Template (Standalone Tasks >1 Service or >3 Files)
 
 ```markdown
 # Task: <Title>
