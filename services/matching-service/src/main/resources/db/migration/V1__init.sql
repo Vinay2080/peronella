@@ -1,0 +1,1 @@
+-- Baseline Flyway migration for matching-service (WAL and Outbox tables added in Sub-Phase 007e)

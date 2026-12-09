@@ -140,7 +140,7 @@ All events are immutable Java `record` types in `libs/platform-contracts` implem
 - [x] Add immutable versioned event contracts (`TradeExecutedV1`, `OrderBookDeltaV1`, `MarketHaltedV1`) to `libs/platform-contracts` + ArchUnit & serialization unit tests
 
 ### Phase 1 — `services/matching-service` (Algorithmic Core)
-- [ ] Scaffold `services/matching-service` (`:8082`, `matching_db`, Hexagonal `domain/`, `application/`, `adapter/`, ArchUnit suite)
+- [x] Scaffold `services/matching-service` (`:8082`, `matching_db`, Hexagonal `domain/`, `application/`, `adapter/`, ArchUnit suite)
 - [ ] Implement pure-Java Limit Order Book (`TreeMap` + intrusive doubly-linked list + `HashMap` index), single-writer per `marketSymbol`, STP, fixed-point `long` math, and ring-buffer volatility circuit breaker
 - [ ] Implement append-only WAL + crash recovery, HTTP order/cancel endpoints (`*Api` interfaces), `outbox_events` persistence, and Gateway route `/api/v1/orders/**`
 - [ ] Prove invariants via unit tests + Testcontainers WAL crash-recovery & virtual-thread cancel-vs-fill concurrency tests

@@ -21,7 +21,7 @@
 
 Visual companion: [`docs/guides/phase1-matching-workflows.html`](../guides/phase1-matching-workflows.html)
 
-- [ ] **007a:** [Module Scaffold, Config & Hexagonal ArchUnit Gate](./007a-matching-scaffold-and-archunit.md)
+- [x] **007a:** [Module Scaffold, Config & Hexagonal ArchUnit Gate](./007a-matching-scaffold-and-archunit.md)
 - [ ] **007b:** [Domain Value Types & O(1) `PriceLevelQueue`](./007b-matching-domain-types-and-price-queue.md)
 - [ ] **007c:** [`LimitOrderBook` Matching, Price-Time Priority & STP](./007c-matching-limit-order-book.md)
 - [ ] **007d:** [Circular Ring-Buffer `VolatilityCircuitBreaker`](./007d-matching-circuit-breaker.md)

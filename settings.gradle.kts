@@ -15,4 +15,5 @@ include(
     "libs:platform-contracts",
     "services:api-gateway",
     "services:sample-service",
+    "services:matching-service",
 )

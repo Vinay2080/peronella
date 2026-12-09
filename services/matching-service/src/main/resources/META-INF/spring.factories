@@ -1,0 +1,2 @@
+org.springframework.context.ApplicationContextInitializer=\
+db.peronella.matching.MatchingServiceApplication$TimeZoneInitializer
