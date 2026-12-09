@@ -1,6 +1,6 @@
 # Task Specifications & Sub-Phase Workflow
 
-> **North Star:** Every task and sub-phase aligns strictly with [`docs/product-spec.md`](../product-spec.md). Before planning or coding any change, follow [`.ai/skills/decision-first-design.md`](../../.ai/skills/decision-first-design.md) and [`.ai/skills/spec-before-code.md`](../../.ai/skills/spec-before-code.md).
+> **North Star:** Every task and sub-phase aligns strictly with [`docs/product-spec.md`](../product-spec.md). Before planning or coding any change, follow [`.ai/skills/execution-protocol.md`](../../.ai/skills/execution-protocol.md), [`.ai/skills/decision-first-design.md`](../../.ai/skills/decision-first-design.md), and [`.ai/skills/spec-before-code.md`](../../.ai/skills/spec-before-code.md).
 
 ## 1. Sub-Phase Workflow (Sustainable Learning Pace)
 

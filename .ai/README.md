@@ -3,6 +3,7 @@
 ## 1. Peronella Project Skills (Auto-Applied via `AGENTS.md`)
 | Skill | When to use |
 | --- | --- |
+| [`execution-protocol.md`](./skills/execution-protocol.md) | **Every change (Hard Gate):** 8-step MCP-first loop, pre/post-edit JetBrains inspection, Java 25 & Spring Boot 4.2 standards |
 | [`git-branch-workflow.md`](./skills/git-branch-workflow.md) | Every change (`feat/`, `fix/`, `chore/` branch → verify → merge) |
 | [`decision-first-design.md`](./skills/decision-first-design.md) | **Before every plan or code change:** explain goal, present all design options & trade-offs, let developer decide |
 | [`spec-before-code.md`](./skills/spec-before-code.md) | Any task touching >1 service or >3 files (write spec in `docs/tasks/` first) |

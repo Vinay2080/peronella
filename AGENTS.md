@@ -12,11 +12,13 @@
 - `libs/platform-contracts` — Plain Java library (`db.peronella.contracts`): RFC 7807 `ProblemDetail` helpers, tracing header constants, and `DomainEvent` record interfaces.
 - `services/api-gateway` — Spring Cloud Gateway Server Web MVC (`db.peronella.gateway`, port `8080`).
 - `services/sample-service` — Sample microservice (`db.peronella.sample`, port `8081`, DB `sample_db`).
-- `infra/postgres/init-databases.sql` & `compose.yaml` — Local PostgreSQL 18 (isolated DB per service) and Grafana OpenTelemetry LGTM (`localhost:3000` UI, `localhost:4318` OTLP HTTP).
+- `services/matching-service` — Matching engine microservice (`db.peronella.matching`, port `8082`, DB `matching_db`, Hexagonal).
+- `infra/postgres/init-databases.sql` & `compose.yaml` — Local PostgreSQL 18 (isolated DB per service), Apache Kafka KRaft (`localhost:9092`), Kafka UI (`localhost:8085`), and Grafana OpenTelemetry LGTM (`localhost:3000` UI, `localhost:4318` OTLP HTTP).
 - `docs/` — Product spec (`docs/product-spec.md`), architecture catalog, ADRs, bug log, and task specs.
 - `.ai/skills/` — Modular AI engineering workflow guides.
 
 ## Strict Microservices Rules
+0. **Mandatory MCP-First Execution Protocol (Hard Rule):** Follow [`.ai/skills/execution-protocol.md`](./.ai/skills/execution-protocol.md) on every change: clean `main` baseline before new work, `jetbrains_air_ide` MCP pre-edit triage + post-edit per-file `get_file_problems`/`lint_files` loop (with token/offline fallback), modern Java 25 & Spring Boot 4.2 APIs, proportional tests, Spotless formatting, and state/doc sync before `--no-ff` merge.
 1. **Product Spec Alignment (Hard Rule):** Read [`docs/product-spec.md`](./docs/product-spec.md) before planning any new microservice, contract, or feature. Stay strictly within the active phase and never invent off-spec services or skip invariant/concurrency tests.
 2. **Decision-First Senior Design (Hard Rule):** Follow [`.ai/skills/decision-first-design.md`](./.ai/skills/decision-first-design.md) before planning or coding any feature, contract, schema, or refactor. Always explain clearly what we are doing, present **all viable options with senior-level trade-offs**, and let the user decide before locking specs or writing code.
 3. **Database-per-Service:** A service must NEVER query another service's database, share schema tables, or share JPA `@Entity` classes.
