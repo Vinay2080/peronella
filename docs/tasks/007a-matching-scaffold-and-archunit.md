@@ -1,7 +1,7 @@
 # Sub-Phase 007a: Module Scaffold, Config & Hexagonal ArchUnit Gate
 
 - **Parent Phase:** [Phase 1 Overview](./007-phase1-matching-service.md)
-- **Status:** `[ ]` Not Started
+- **Status:** `[x]` Complete — Verified (`spotlessApply` + `check`)
 
 ## 1. What We Are Building
 - **Config / Build:**
