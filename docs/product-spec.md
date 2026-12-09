@@ -132,6 +132,8 @@ All events are immutable Java `record` types in `libs/platform-contracts` implem
 
 ## 6. Phased Delivery Roadmap
 
+> **Execution Tracker & Sub-Phase Breakdown:** Track active progress and bite-sized sub-phase plans in [`docs/tasks/000-phase-roadmap.md`](./tasks/000-phase-roadmap.md) (workflow rules in [`docs/tasks/README.md`](./tasks/README.md)).
+
 ### Phase 0 — Lock North Star, Kafka Infra & Event Contracts
 - [x] Lock product spec, architecture alignment, and agent guardrails (`docs/product-spec.md`, `docs/architecture.md`, `AGENTS.md`, `README.md`)
 - [x] Add single-node Apache Kafka (KRaft) to `compose.yaml` and provision `matching_db`, `ledger_db`, `market_data_db` in `infra/postgres/init-databases.sql`
