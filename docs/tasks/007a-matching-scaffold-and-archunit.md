@@ -28,3 +28,9 @@ Before writing any business logic, we wire up the empty service shell and **turn
 ## 4. Verification & Sign-Off Gate
 - Run: `.\gradlew.bat :services:matching-service:spotlessApply :services:matching-service:check`
 - **Review Gate:** Inspect `ArchitectureTest` and `application.yaml` together before moving to [`007b`](./007b-matching-domain-types-and-price-queue.md).
+
+## 5. Locked Decisions & Implementation Notes
+- **Hexagonal Boundaries & Package-Level Nullability:** Placed `@NullMarked` in `package-info.java` across root, `domain`, `application`, and `adapter` packages so NullAway checks all production code strictly.
+- **Empty-Module ArchUnit Fix:** `noFieldInjectionAutowired` and `constructorInjectionOnly` failed when `matching-service` had zero fields yet; fixed via `.allowEmptyShould(true)` (`docs/bug-log.md`).
+- **Java 25 Entry Point & `@NullMarked` Hygiene:** Removed redundant `public` on `MatchingServiceApplication#main` and redundant `@NonNull` on `TimeZoneInitializer#initialize` flagged by JetBrains MCP `lint_files`.
+- **Related ADR:** [ADR-005: Phase 1 Matching Engine Architecture](../decisions/005-phase1-matching-engine-architecture.md).

@@ -42,7 +42,8 @@ Execute these steps in exact order for every task or sub-phase:
         │  ▲                     invariants/edge cases. If anything cracks: failing test -> fix -> Steps 5–6 -> repeat
         │  └─────────────────────┘
         ▼
-[Step 8: State & Doc Sync]       Update docs/tasks/ [x] status, docs/bug-log.md (if bug fixed),
+[Step 8: State, ADR & Bug Sync] Update docs/tasks/ [x] + Locked Decisions & Implementation Notes,
+        │                        docs/decisions/00X-*.md (for major decisions), docs/bug-log.md (bugs & pitfalls),
         │                        .ai/developer-profile.md, and service AGENTS.md / OpenAPI if routes changed
         ▼
 [Step 9: Verify & Merge]         Fresh verification proof (.\gradlew.bat spotlessApply check) -> sign-off ->

@@ -1,11 +1,12 @@
-# Bug Log
+# Bug Log & Recurring Pitfalls
 
-Append a structured entry below for every bug fix before merging to `main` (see `.ai/skills/bug-fix-and-log.md`).
+Append a structured entry below before merging to `main` whenever we fix a runtime/contract bug **or** uncover a non-trivial dev-time, static-analysis, Break-It review, concurrency, or infrastructure pitfall (see `.ai/skills/bug-fix-and-log.md` and `.ai/skills/execution-protocol.md`).
 
-## Entry Template
+## Templates
 
+### Post-Merge / `fix/` Bug Template
 ```markdown
-## [YYYY-MM-DD] <Short Bug Title>
+### [YYYY-MM-DD] <Short Bug Title>
 - **Date:** YYYY-MM-DD
 - **Branch / Commit:** `<branch-name>` / `<commit-sha>`
 - **Affected Service(s):** `<service-name(s)>`
@@ -16,9 +17,19 @@ Append a structured entry below for every bug fix before merging to `main` (see 
 - **Verification Test:** `<TestClass#testMethod>` and exact verification command run.
 ```
 
+### Dev-Caught Issue / Recurring Pitfall Template
+```markdown
+### [YYYY-MM-DD] <Sub-Phase / Scope> — <Short Pitfall Title>
+- **Category:** `ArchUnit` | `SpotBugs` | `NullAway` | `Docker/Postgres` | `MCP` | `Break-It` | `Concurrency`
+- **Symptom:** Exact error or failure encountered during build, inspection, or Break-It pass.
+- **Root Cause:** Why it happened.
+- **Fix & Prevention:** What we changed and how to avoid repeating it.
+- **Proof:** Exact command or test confirming the fix.
+```
+
 ---
 
-## Entries
+## Entries (Post-Merge / `fix/` Branches)
 
 ### [2026-12-06] Missing ISO-8601 UTC timestamp in sample-service health response
 - **Date:** 2026-12-06
@@ -29,3 +40,42 @@ Append a structured entry below for every bug fix before merging to `main` (see 
 - **Contract / DB Impact:** Additive DTO change on `HealthResponse` (`Instant timestamp` serialized as ISO-8601 UTC string via Jackson `DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS` disabled); no `libs/platform-contracts` changes and no Flyway/database changes.
 - **Fix:** Added `java.time.Instant timestamp` to `db.peronella.sample.health.HealthResponse` and populated `Instant.now()` in `db.peronella.sample.health.HealthController#health()`.
 - **Verification Test:** `HealthIntegrationTest#healthEndpointReturnsUpStatusWithDatabaseContextAndUtcTimestamp`, `HealthControllerTest#healthEndpointReturnsUpStatus`, and `ApiGatewayRoutingTest#routesSampleHealthAndPropagatesTraceAndCorrelationHeaders` via `.\gradlew.bat spotlessApply :services:sample-service:check :services:api-gateway:check` (plus full `.\gradlew.bat spotlessApply check`).
+
+---
+
+## Recurring Pitfalls & Dev-Caught Issues
+
+### [2026-12-06] Build Refactor — Stale Gradle build outputs after `build-logic` migration
+- **Category:** `SpotBugs` / Gradle
+- **Symptom:** Incremental build after replacing root `subprojects {}` with `build-logic/` failed with missing symbol errors in `compileTestJava` and missing class files in `spotbugsMain`.
+- **Root Cause:** Old class/task outputs from the pre-convention layout remained in `build/` directories.
+- **Fix & Prevention:** Run `.\gradlew.bat clean spotlessApply check --no-daemon` once whenever convention plugins (`build-logic/`) or Java toolchain configs change.
+- **Proof:** `.\gradlew.bat clean spotlessApply check --no-daemon` passed (`BUILD SUCCESSFUL`).
+
+### [2026-12-07] Phase 0 — Docker Postgres skips `init-databases.sql` on existing volumes
+- **Category:** `Docker/Postgres`
+- **Symptom:** Newly added databases (`matching_db`, `ledger_db`, `market_data_db`) are missing when running services locally against an existing Postgres container volume.
+- **Root Cause:** Official Postgres Docker images execute scripts in `/docker-entrypoint-initdb.d/` (`infra/postgres/init-databases.sql`) only when initializing an empty data directory.
+- **Fix & Prevention:** Reset local Docker volume once (`docker compose down -v && docker compose up -d`) whenever `init-databases.sql` adds a database (note: Testcontainers runs are unaffected because each test container starts fresh).
+- **Proof:** Verified `compose.yaml` (`docker compose config -q`) and Testcontainers Postgres 18 startup in `MatchingServiceApplicationTests`.
+
+### [2026-12-08] Sub-Phase 007a — ArchUnit field rules fail on empty scaffold modules
+- **Category:** `ArchUnit`
+- **Symptom:** `ArchitectureTest#noFieldInjectionAutowired` and `ArchitectureTest#constructorInjectionOnly` failed on `matching-service` before any class declared fields.
+- **Root Cause:** ArchUnit fails a rule by default when the `that()` / `classes()` / `fields()` selector matches zero elements.
+- **Fix & Prevention:** Chain `.allowEmptyShould(true)` on rules inside empty/scaffolded service slices in `services/matching-service/src/test/java/db/peronella/matching/ArchitectureTest.java`.
+- **Proof:** `.\gradlew.bat :services:matching-service:spotlessApply :services:matching-service:check --no-daemon` (`BUILD SUCCESSFUL`).
+
+### [2026-12-10] Tooling — JetBrains `lint_files` & negative-null-test `DataFlowIssue` traps
+- **Category:** `MCP`
+- **Symptom:** `lint_files --files ["a.java", "b.java"]` threw JSON parser errors on spaces after commas and timed out when batching 3+ large test files; literal `null` negative-path tests in `PriceLevelQueueTest` triggered `DataFlowIssue` warnings under `@NullMarked`.
+- **Root Cause:** `jetbrains_air_ide` expects a compact JSON array with no spaces (`["a.java","b.java"]`) and works fast on `1–2` files/call; IntelliJ inspects `null` passed to `@NullMarked` parameters even inside `assertThatThrownBy`.
+- **Fix & Prevention:** Documented exact syntax and `1–2` file cap in `.ai/skills/execution-protocol.md`; annotated intentional `NullPointerException` contract test methods in tests with `@SuppressWarnings("DataFlowIssue")`.
+- **Proof:** `lint_files --files ["services/matching-service/src/test/java/db/peronella/matching/domain/PriceLevelQueueTest.java"]` returned `{"items":[]}`.
+
+### [2026-12-14] Sub-Phase 007b — SpotBugs `EI_EXPOSE_REP` / `EI_EXPOSE_REP2` & partial `append` atomicity
+- **Category:** `SpotBugs` / `Break-It`
+- **Symptom:** `spotbugsMain` failed with 3 `EI_EXPOSE_REP`/`EI_EXPOSE_REP2` warnings on `PriceLevelQueue#peekHead()` and `#append(OrderNode)`; adversarial Break-It review also noticed `Math.incrementExact(size)` ran *after* attaching doubly-linked pointers in `PriceLevelQueue#append`.
+- **Root Cause:** `OrderNode` is mutable, and `spotbugs-exclude.xml` intentionally does **not** suppress `EI_EXPOSE_REP` on `domain/` classes; keeping `PriceLevelQueue` mutators `public` exposed mutable internal nodes across package boundaries.
+- **Fix & Prevention:** Kept `OrderNode` mutable fields `private`, scoped `PriceLevelQueue#peekHead`/`append`/`remove`/`decrementHead` to package-private inside `db.peronella.matching.domain`, and computed `Math.incrementExact(size)` + `Math.addExact(totalQuantity, remaining)` before mutating any pointer.
+- **Proof:** `.\gradlew.bat :services:matching-service:spotlessApply :services:matching-service:check --no-daemon` (`spotbugsMain` + `PriceLevelQueueTest` including 300-step randomized differential FIFO model passed).
