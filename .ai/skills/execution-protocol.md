@@ -15,7 +15,7 @@ Before creating a branch or modifying any file:
 
 ---
 
-## 2. Sequential 8-Step Execution Loop
+## 2. Sequential 9-Step Execution Loop (Plan Review -> TDD -> MCP -> Break-It -> Merge)
 
 Execute these steps in exact order for every task or sub-phase:
 
@@ -23,14 +23,14 @@ Execute these steps in exact order for every task or sub-phase:
 [Step 1: Branch Isolation]       git checkout -b feat|fix|chore/<scope>/<slug> from clean main
         │
         ▼
-[Step 2: Decision-First & Spec]  decision-first-design.md (options + trade-offs + wait for choice)
-        │                        + spec-before-code.md when >1 service or >3 files
+[Step 2: Plan & Eng Review]      decision-first-design.md (options + trade-offs + wait for choice)
+        │                        + spec-before-code.md (>1 service or >3 files) + global plan-eng-review
         ▼
 [Step 3: Pre-Edit MCP Triage]    get_file_problems + lint_files (1–2 files/call) on existing files
         │                        Auto-fix minor lint/style; STOP & ASK user for major/behavioral bugs
         ▼
-[Step 4: Modular Implementation] Modern Java 25 & Spring Boot 4.2 APIs, ~400-line/file & ~40-line/method cap,
-        │                        profile-calibrated Javadocs + OpenAPI (*Api + @Schema, clean @RestController)
+[Step 4: TDD & Implementation]   RED (failing test first) -> GREEN (minimal Java 25 / Boot 4.2 code) -> REFACTOR
+        │                        ~400-line/file & ~40-line/method cap; profile-calibrated Javadocs + *Api/@Schema
         ▼
 [Step 5: Post-Edit MCP Loop]     get_file_problems + lint_files immediately after each file edit (1–2 files/call)
         │                        Fix ALL introduced errors/warnings before moving to the next file
@@ -38,11 +38,21 @@ Execute these steps in exact order for every task or sub-phase:
 [Step 6: Proportional Testing]   Unit -> @WebMvcTest/@DataJpaTest -> Testcontainers/Chaos (phase gates)
         │                        + Spotless (palantirJavaFormat wins formatting) + Gradle module check
         ▼
-[Step 7: State & Doc Sync]       Update docs/tasks/ [x] status, docs/bug-log.md (if bug fixed),
+[Step 7: Review & Break-It Loop] Adversarial review (global review/code-reviewer + the-fool): try to break
+        │  ▲                     invariants/edge cases. If anything cracks: failing test -> fix -> Steps 5–6 -> repeat
+        │  └─────────────────────┘
+        ▼
+[Step 8: State & Doc Sync]       Update docs/tasks/ [x] status, docs/bug-log.md (if bug fixed),
         │                        .ai/developer-profile.md, and service AGENTS.md / OpenAPI if routes changed
         ▼
-[Step 8: Full Check & Merge]     .\gradlew.bat spotlessApply check -> commit -> merge --no-ff to main -> delete branch
+[Step 9: Verify & Merge]         Fresh verification proof (.\gradlew.bat spotlessApply check) -> sign-off ->
+                                 commit -> git merge --no-ff to main -> delete branch
 ```
+
+### Mandatory TDD & Break-It Rules (Steps 4 & 7)
+1. **TDD First (Red-Green-Refactor):** For behavioral features and bug fixes (exempting pure config/markdown/scaffold slices), write a failing test first, watch it fail for the expected reason (**RED**), implement the minimal clean code (**GREEN**), then **REFACTOR** while keeping all tests green.
+2. **Adversarial Break-It Pass (Step 7):** After tests go green, inspect the diff with a skeptical eye (checking boundaries, nullability, overflow, concurrency, error paths, and security). Whenever a flaw or missing edge case is found, loop back through **Step 4 -> Step 5 -> Step 6** with a failing regression test first and log real bugs in `docs/bug-log.md`.
+3. **Fresh Proof Before Sign-Off (Step 9):** Never claim completion or passing tests without running the exact verification command **after the final edit** and observing exit code `0`.
 
 ---
 
