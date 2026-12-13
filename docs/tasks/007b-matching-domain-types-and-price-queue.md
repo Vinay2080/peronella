@@ -1,7 +1,7 @@
 # Sub-Phase 007b: Domain Value Types & O(1) `PriceLevelQueue`
 
 - **Parent Phase:** [Phase 1 Overview](./007-phase1-matching-service.md)
-- **Status:** `[ ]` Not Started
+- **Status:** `[x]` Complete — Verified (`spotlessApply` + `check`; awaiting sign-off)
 
 ## 1. What We Are Building (Pure Java `domain/`, Zero Spring/JPA)
 - `OrderType.java` (`LIMIT`, `MARKET`)
@@ -24,3 +24,9 @@
 ## 4. Verification & Sign-Off Gate
 - Run: `.\gradlew.bat :services:matching-service:spotlessApply :services:matching-service:check`
 - **Review Gate:** Walk through `OrderNode` pointer updates and `PriceLevelQueueTest` cases before moving to [`007c`](./007c-matching-limit-order-book.md).
+
+## 5. Locked Decisions & Implementation Notes
+- **Encapsulation (`OrderNode` + `PriceLevelQueue`):** Mutable fields on `OrderNode` (`remainingQuantity`, `prev`, `next`, `ownerQueue`) are `private`, with package-private link/decrement helpers (`attachAtTail`, `detach`, `decrementRemaining`). Following SpotBugs `EI_EXPOSE_REP`/`EI_EXPOSE_REP2` catches (`docs/bug-log.md`), `PriceLevelQueue` queue mutators and `peekHead()` are also package-private inside `db.peronella.matching.domain`, keeping mutable nodes strictly isolated from `application/` and `adapter/`.
+- **Fail-Fast State Machine Transitions:** `append` on an already-attached node, `remove` on a detached/foreign node, or price/quantity violations throw `IllegalStateException`/`IllegalArgumentException`. `detach()` atomically clears `prev`, `next`, and `ownerQueue`.
+- **Buyer vs Seller `holdId`:** Modeled as `@Nullable UUID holdId` on `OrderNode` (enforced by NullAway) because buyer `BID`s reserve escrow holds while seller `ASK`s may have `null`.
+- **Auto-Eviction & Atomic Overflow Checks:** `decrementHead(fillQty)` uses `Math.subtractExact` and automatically unlinks `head` when `remainingQuantity == 0`. `append` computes `Math.addExact(totalQuantity, remaining)` and `Math.incrementExact(size)` *before* mutating any pointer (caught during Break-It review) and is verified against a 300-step randomized differential FIFO model in `PriceLevelQueueTest`.

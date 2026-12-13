@@ -21,7 +21,7 @@ Before planning or writing code for any new feature, service, contract, refactor
 ## 3. Wait for Developer Choice
 - Ask the developer to pick their preferred option for each decision (e.g., via `ask_question` or clear numbered choices) **before** locking the spec in `docs/tasks/<slug>.md` or writing implementation code.
 - If the developer chooses a suboptimal or risky option, briefly explain the risk and confirm — or help refine it to senior-grade quality.
-- Record major architectural choices as an ADR in `docs/decisions/` when appropriate (`documentation-and-adrs`).
+- Record major architectural, cross-cutting, concurrency, or contract choices as a formal ADR in `docs/decisions/00X-<slug>.md` (with Context, Options Considered, Decision, and Consequences) **and** record sub-phase implementation choices in `docs/tasks/<sub-phase>.md` (`## Locked Decisions & Implementation Notes`) so future sessions never lose why a pattern was chosen.
 
 ## 4. Elevate & Build
 - Only after decisions are confirmed:

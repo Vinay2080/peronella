@@ -16,7 +16,7 @@
 | ID | Sub-Phase | Core Classes | Status |
 | --- | --- | --- | --- |
 | `007a` | [Module Scaffold, Config & Hexagonal ArchUnit](./007a-matching-scaffold-and-archunit.md) | `MatchingServiceApplication`, `ArchitectureTest`, `BaseIntegrationTest` | `[x]` |
-| `007b` | [Domain Types & O(1) `PriceLevelQueue`](./007b-matching-domain-types-and-price-queue.md) | `OrderType`, `StpMode`, `OrderStatus`, `OrderNode`, `PriceLevelQueue` | `[ ]` |
+| `007b` | [Domain Types & O(1) `PriceLevelQueue`](./007b-matching-domain-types-and-price-queue.md) | `OrderType`, `StpMode`, `OrderStatus`, `OrderNode`, `PriceLevelQueue` | `[x]` |
 | `007c` | [`LimitOrderBook` Matching & STP](./007c-matching-limit-order-book.md) | `MatchCommand`, `MatchOutcome`, `LimitOrderBook` | `[ ]` |
 | `007d` | [Ring-Buffer `VolatilityCircuitBreaker`](./007d-matching-circuit-breaker.md) | `VolatilityCircuitBreaker` + integration into `LimitOrderBook` | `[ ]` |
 | `007e` | [Postgres WAL & Outbox Persistence](./007e-matching-wal-and-outbox-persistence.md) | `WalPort`, `OutboxPort`, `WalEntryEntity`, `OutboxEventEntity`, `PostgresWalAndOutboxAdapter` | `[ ]` |

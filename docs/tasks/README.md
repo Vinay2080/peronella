@@ -18,7 +18,8 @@ We deliberately avoid implementing an entire service or dumping dozens of classe
    - Inspect the generated/modified code together.
    - Review the sub-phase edge cases and DSA/system-design concepts.
    - Run the scoped verification command (`spotlessApply` + `check`).
-   - Log any real bugs discovered in [`docs/bug-log.md`](../bug-log.md) (`.ai/skills/bug-fix-and-log.md`).
+   - Log any bugs or non-trivial dev/Break-It pitfalls discovered in [`docs/bug-log.md`](../bug-log.md) (`.ai/skills/bug-fix-and-log.md`).
+   - Record sub-phase choices and fixes in `## 5. Locked Decisions & Implementation Notes`, and promote major cross-cutting/phase decisions to [`docs/decisions/`](../decisions/001-monorepo-and-db-per-service.md).
    - Obtain **explicit developer sign-off** before starting the next sub-phase.
 
 ---
@@ -42,6 +43,9 @@ We deliberately avoid implementing an entire service or dumping dozens of classe
 
 ## 4. Verification & Sign-Off Gate
 - Tests to write + exact `./gradlew` command to run before moving to the next sub-phase.
+
+## 5. Locked Decisions & Implementation Notes
+- Sub-phase design choices locked with the developer, edge-case/Break-It fixes, and why they were built that way.
 ```
 
 ---
