@@ -1,0 +1,59 @@
+# Technical & Architecture Terminologies
+
+Plain-English reference for the data structures, concurrency rules, and Spring/Java patterns used in **Peronella** ([`docs/architecture.md`](../architecture.md)).
+
+---
+
+## 1. Data Structures (`domain/`)
+
+- **Intrusive Doubly-Linked List (`OrderNode` + `PriceLevelQueue`):**
+  - Instead of Java's `LinkedList<T>` (which allocates wrapper nodes and takes `O(N)` to cancel from the middle), `OrderNode` stores `prev`, `next`, and `ownerQueue` directly on itself.
+  - Combined with `HashMap<UUID, OrderNode>`, cancelling any order anywhere in the line takes **`O(1)`**.
+  - `PriceLevelQueue` tracks `head`, `tail`, `size`, and `totalQuantity` for one exact price.
+- **Order Book (`TreeMap` + `HashMap`):**
+  - `TreeMap<Long, PriceLevelQueue>` keeps active prices sorted (`O(log P)` to find best price, where `P` = distinct price levels).
+  - `HashMap<UUID, OrderNode>` finds any resting order by `orderId` in `O(1)`.
+- **Circular Ring Buffer (`VolatilityCircuitBreaker`, Phase 3 candles):**
+  - Fixed-size array that overwrites the oldest entry once full. Gives bounded memory and `O(1)` sliding-window tracking without shifting elements.
+- **Fixed-Point Micros (`long priceMicros`):**
+  - Money stored as integers (`$1.00 = 1_000_000`) instead of `float`/`double` so `0.1 + 0.2` binary rounding bugs never occur.
+  - Uses `Math.addExact` / `Math.subtractExact` / `Math.multiplyExact` so numeric overflow crashes loudly instead of wrapping silently.
+
+---
+
+## 2. Concurrency & Consistency (`application/` & `adapter/`)
+
+- **Single-Writer Partitioning (`MarketPartitionExecutor`):**
+  - Each `marketSymbol` (e.g., `H100-80G-US-EAST-1HR`) runs on **one dedicated thread**.
+  - Orders and cancels for that market run strictly one-by-one — preventing cancel-vs-fill races without internal locks, while different markets run in parallel.
+- **Write-Ahead Log (`wal_entries`):**
+  - Append-only Postgres table storing every deterministic command (`PlaceOrder`, `CancelOrder`, `market_seq`, `occurred_at`).
+  - Rebuilt on startup (or if a DB transaction fails) so in-memory `LimitOrderBook` and Postgres always match byte-for-byte.
+- **Transactional Outbox (`outbox_events`):**
+  - Kafka events (`TradeExecutedV1`, `OrderBookDeltaV1`, `MarketHaltedV1`) are saved in the **exact same Postgres transaction** as `wal_entries`.
+  - Guarantees no "saved in DB, lost on Kafka" split-brain. Relayed asynchronously to Kafka using `FOR UPDATE SKIP LOCKED` *(Phase 2)*.
+- **CQRS (Command Query Responsibility Segregation):**
+  - Separating the **write/matching engine** (`matching-service`) from the **read/live-stream view** (`market-data-service`) via Kafka events (`OrderBookDeltaV1`).
+- **Sequence Number & Gap Detection *(Phase 3)*:**
+  - Strictly increasing per-market counter (`1, 2, 3...`). Downstream readers detect missed Kafka deltas if a number of jumps and trigger a clean snapshot resync.
+- **Dead-Letter Topic (`.DLT`) & `processed_events` *(Phase 2)*:**
+  - `processed_events` stops duplicate Kafka messages from settling money twice. Broken/poison messages move to `.DLT` after bounded retries so healthy messages keep flowing.
+
+---
+
+## 3. Java, Visibility & Guardrails
+
+- **Hexagonal Architecture (`domain/`, `application/`, `adapter/`):**
+  - `domain/` = pure Java rules (zero Spring, zero JPA/DB).
+  - `application/` = use-case coordination & ports (`WalPort`, `OutboxPort`, `EscrowPort`).
+  - `adapter/` = HTTP controllers, JPA entities/repositories, Kafka/HTTP clients.
+- **`public` vs. `package-private` vs. `private`:**
+  - `src/main/java` and `src/test/java` share the same runtime package name (`db.peronella.matching.domain`).
+  - Keeping `OrderNode` mutable fields `private` and `PriceLevelQueue` mutators `package-private` lets unit tests and `LimitOrderBook` mutate queues safely while blocking `application/` and `adapter/` at compile time.
+- **`@NullMarked` & NullAway:**
+  - Every package marks non-null as the default; nullable values (like `OrderNode.holdId()` for `ASK` or `prev`/`next` at queue ends) must declare `@Nullable` and are checked at compile time.
+- **Versioned Events (`V1` in `TradeExecutedV1`, `OrderBookDeltaV1`):**
+  - Protects microservices and saved Kafka/outbox payloads when event fields evolve (`V1` stays readable while `V2` rolls out).
+- **Flyway & Testcontainers (No H2):**
+  - Flyway manages versioned SQL migrations (`V1__...sql`, `V2__...sql`; never edit an applied migration).
+  - Integration tests run against real PostgreSQL and Kafka containers, never H2 mocks.

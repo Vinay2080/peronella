@@ -3,8 +3,8 @@
 Follow this workflow for every change in the repository.
 
 ## 1. Branching Rules
-- Never commit directly to `main`.
-- Create a branch from up-to-date `main`:
+- **Docs-Only Fast Path (`docs/**`, `*.md`, `.ai/**` with zero code, SQL, YAML, Gradle, or CI changes):** Edit directly on `main` without Gradle/MCP/TDD checks; at commit time, branch `chore/docs/<slug>`, commit with `docs(<scope>): ...`, `--no-ff` merge into `main`, and delete the branch.
+- For all code, config, schema, or build changes, never commit directly to `main`. Create a branch from up-to-date `main`:
   - `feat/<service>/<slug>` — new feature in a service (e.g., `feat/order/create-order`)
   - `fix/<service>/<slug>` — bug fix in a service (e.g., `fix/sample-service/add-health-timestamp`)
   - `chore/<scope>/<slug>` — platform, build, docs, or tooling work (e.g., `chore/platform/add-guardrails`)
@@ -23,7 +23,7 @@ Use Conventional Commits including the affected module/scope:
    - macOS/Linux: `./gradlew spotlessApply check`
 3. Never skip tests (`-x test`) or bypass Spotless/ArchUnit checks.
 
-## 4. Merge & Cleanup
+## 4. Merge & Clean-up
 1. Switch to `main`: `git checkout main`
 2. Merge the feature/fix branch: `git merge --no-ff <branch-name>`
 3. Delete the merged branch: `git branch -d <branch-name>`
