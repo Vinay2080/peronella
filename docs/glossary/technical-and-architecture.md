@@ -10,9 +10,11 @@ Plain-English reference for the data structures, concurrency rules, and Spring/J
   - Instead of Java's `LinkedList<T>` (which allocates wrapper nodes and takes `O(N)` to cancel from the middle), `OrderNode` stores `prev`, `next`, and `ownerQueue` directly on itself.
   - Combined with `HashMap<UUID, OrderNode>`, cancelling any order anywhere in the line takes **`O(1)`**.
   - `PriceLevelQueue` tracks `head`, `tail`, `size`, and `totalQuantity` for one exact price.
-- **Order Book (`TreeMap` + `HashMap`):**
-  - `TreeMap<Long, PriceLevelQueue>` keeps active prices sorted (`O(log P)` to find best price, where `P` = distinct price levels).
-  - `HashMap<UUID, OrderNode>` finds any resting order by `orderId` in `O(1)`.
+- **Order Book Mental Model (`TreeMap` + `PriceLevelQueue` + `OrderNode` + `HashMap`):**
+  - **`TreeMap<Long, PriceLevelQueue>` (Matching Point):** Keys are `priceMicros` (not `orderId`); picks **which price** matches next in `O(log P)` (`P` = active price levels).
+  - **`PriceLevelQueue` (Waiting Line):** Holds all resting inputs at one exact price in FIFO order (`head`, `tail`, `size`, `totalQuantity`).
+  - **`OrderNode` (What Gets Manipulated):** The actual order whose `remainingQuantity` shrinks on fills or whose `prev`/`next`/`ownerQueue` pointers unlink on cancels.
+  - **`HashMap<UUID, OrderNode>` (Cancel Shortcut):** Maps `orderId` straight to its `OrderNode` in `O(1)` so cancels jump directly to `node.ownerQueue()` without searching `TreeMap`.
 - **Circular Ring Buffer (`VolatilityCircuitBreaker`, Phase 3 candles):**
   - Fixed-size array that overwrites the oldest entry once full. Gives bounded memory and `O(1)` sliding-window tracking without shifting elements.
 - **Fixed-Point Micros (`long priceMicros`):**
