@@ -14,7 +14,7 @@
 - `services/sample-service` — Sample microservice (`db.peronella.sample`, port `8081`, DB `sample_db`).
 - `services/matching-service` — Matching engine microservice (`db.peronella.matching`, port `8082`, DB `matching_db`, Hexagonal).
 - `infra/postgres/init-databases.sql` & `compose.yaml` — Local PostgreSQL 18 (isolated DB per service), Apache Kafka KRaft (`localhost:9092`), Kafka UI (`localhost:8085`), and Grafana OpenTelemetry LGTM (`localhost:3000` UI, `localhost:4318` OTLP HTTP).
-- `docs/` — Product spec (`docs/product-spec.md`), architecture catalog, ADRs, bug log, and task specs.
+- `docs/` — Product spec (`docs/product-spec.md`), glossary (`docs/glossary/`), architecture catalogue, ADRs, bug log, and task specs.
 - `.ai/skills/` — Modular AI engineering workflow guides.
 
 ## Strict Microservices Rules
@@ -25,9 +25,10 @@
 4. **Contracts Library Purity (`libs/platform-contracts`):** May ONLY hold immutable contracts, `DomainEvent` interfaces/records, tracing constants, and RFC 7807 `ProblemDetail` helpers. NEVER place Spring `@Service`, `@Repository`, `@Controller`, `@RestController`, or `@Entity` classes inside `libs/platform-contracts`.
 5. **Package-by-Feature / Hexagonal Boundaries:** Organize `sample-service` and `market-data-service` by feature under `db.peronella.<service>.<feature>` (`common/` only for cross-cutting config, exception handling, and shared web DTOs), and organize algorithmic/financial cores (`matching-service`, `settlement-ledger-service`) using Hexagonal packages (`domain/`, `application/`, `adapter/`) per `docs/architecture.md`.
 6. **Git & Migration Discipline:**
-   - NEVER commit directly to `main`. Always branch from `main` using `.ai/skills/git-branch-workflow.md`.
+   - **Code & Config Changes:** NEVER commit directly to `main`. Always branch from `main` using `.ai/skills/git-branch-workflow.md`.
+   - **Docs-Only Fast Path (`docs/**`, `*.md`, `.ai/**` with zero code/config/SQL/Gradle/CI changes):** Edit directly on the active branch (including `main`) without running Gradle/MCP code loops or TDD/break-it checks; at commit time, create `chore/docs/<slug>`, commit, and `--no-ff` merge into `main` so `.githooks/pre-commit` stays intact.
    - NEVER edit or delete an already-applied Flyway migration (`V*__*.sql`); always add a new versioned migration.
-   - NEVER skip tests (`-x test`) or bypass formatting/architecture checks.
+   - NEVER skip tests (`-x test`) or bypass formatting/architecture checks on code/config changes.
 7. **Testing Strategy:** Follow `.ai/skills/testing-strategy.md` (`docs/decisions/002-testing-strategy.md`): include unit, slice (`@WebMvcTest`/`@DataJpaTest`), Testcontainers PostgreSQL integration, ArchUnit tests (never H2), and phase-required concurrency/chaos invariant tests.
 8. **Documentation & OpenAPI Discipline:** Follow `.ai/skills/documentation-and-openapi.md` and calibrate Javadoc/comment depth to `.ai/developer-profile.md`. Keep `@RestController` classes free of OpenAPI annotations (use `*Api` interfaces, DTO `@Schema`, and `OpenApiConfig` global customizers), and update `.ai/developer-profile.md` as the developer's familiarity evolves.
 
