@@ -18,7 +18,7 @@ services:
       retries: 5
 
   kafka:
-    image: apache/kafka:latest
+    image: apache/kafka:4.2.0
     container_name: peronella-kafka
     hostname: kafka
     ports:
@@ -48,7 +48,7 @@ services:
       retries: 10
 
   kafka-init:
-    image: apache/kafka:latest
+    image: apache/kafka:4.2.0
     container_name: peronella-kafka-init
     depends_on:
       kafka:
@@ -62,7 +62,7 @@ services:
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic exchange.market-events.v1 --partitions 3 --replication-factor 1
 
   kafka-ui:
-    image: ghcr.io/kafbat/kafka-ui:latest
+    image: ghcr.io/kafbat/kafka-ui:v1.5.1
     container_name: peronella-kafka-ui
     depends_on:
       kafka:
@@ -74,7 +74,7 @@ services:
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
 
   otel-lgtm:
-    image: grafana/otel-lgtm:latest
+    image: grafana/otel-lgtm:0.42.0
     container_name: peronella-otel-lgtm
     ports:
       - "3000:3000"
