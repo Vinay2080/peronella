@@ -89,3 +89,10 @@ Append a structured entry below before merging to `main` whenever we fix a runti
 - **Root Cause:** `OrderNode` is mutable, and `spotbugs-exclude.xml` intentionally does **not** suppress `EI_EXPOSE_REP` on `domain/` classes; keeping `PriceLevelQueue` mutators `public` exposed mutable internal nodes across package boundaries.
 - **Fix & Prevention:** Kept `OrderNode` mutable fields `private`, scoped `PriceLevelQueue#peekHead`/`append`/`remove`/`decrementHead` to package-private inside `db.peronella.matching.domain`, and computed `Math.incrementExact(size)` + `Math.addExact(totalQuantity, remaining)` before mutating any pointer.
 - **Proof:** `.\gradlew.bat :services:matching-service:spotlessApply :services:matching-service:check --no-daemon` (`spotbugsMain` + `PriceLevelQueueTest` including 300-step randomized differential FIFO model passed).
+
+### [2026-12-16] Sub-Phase 007c — Snapshot `EI_EXPOSE_REP` & `lastMarketSeq` Overflow Atomicity
+- **Category:** `SpotBugs` / `Break-It`
+- **Symptom:** `spotbugsMain` flagged 6 `EI_EXPOSE_REP`/`EI_EXPOSE_REP2` warnings on `LimitOrderBook.BookSnapshot` and `PriceLevelSnapshot`; Break-It review also found `lastMarketSeq` incremented before `PriceLevelQueue#append` could throw `ArithmeticException` on `totalQuantity` overflow.
+- **Root Cause:** Passing `List.copyOf(...)` into a record constructor without a compact constructor still leaves SpotBugs assuming the record field holds a caller-mutable `List`; advancing `lastMarketSeq` at the top of `placeOrder` mutated state before `finalizeOrderPlacement` completed.
+- **Fix & Prevention:** Added `List.copyOf` compact constructors directly on `BookSnapshot` and `PriceLevelSnapshot`, typed internal book parameters as `NavigableMap` (ErrorProne `NonApiType`), and moved `lastMarketSeq = cmd.marketSeq()` after `finalizeOrderPlacement`.
+- **Proof:** `.\gradlew.bat :services:matching-service:spotlessApply :services:matching-service:check --no-daemon` (`LimitOrderBookInvariantTest#failedOverflowAppendDoesNotAdvanceLastMarketSeq` + `spotbugsMain` passed).
