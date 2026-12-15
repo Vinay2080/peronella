@@ -7,6 +7,13 @@ import java.util.UUID;
 /**
  * Immutable event emitted when a bid and ask match in {@code matching-service}.
  *
+ * <p>{@code takerSide} tells Phase 2 settlement which account is Buyer vs. Seller: when {@code
+ * BID}, {@code takerAccountId} is Buyer (owner of {@code holdId}) and {@code makerAccountId} is
+ * Seller; when {@code ASK}, {@code makerAccountId} is Buyer (owner of {@code holdId}) and {@code
+ * takerAccountId} is Seller. If a {@code BID} taker fills at a lower maker price, {@code
+ * settlement-ledger-service} settles {@code totalNotionalMicros} from {@code holdId} and releases
+ * any leftover locked cash according to order completion.
+ *
  * <p>All monetary fields use fixed-point micro-dollars ({@code $1.00 = 1_000_000} micros) to avoid
  * floating-point rounding drift across matching and double-entry settlement. {@code
  * totalNotionalMicros} is verified via {@link Math#multiplyExact(long, long)} at construction time.
@@ -25,6 +32,7 @@ public record TradeExecutedV1(
         UUID takerOrderId,
         UUID makerAccountId,
         UUID takerAccountId,
+        OrderSide takerSide,
         UUID holdId,
         long priceMicros,
         long quantity,
@@ -42,6 +50,7 @@ public record TradeExecutedV1(
         Objects.requireNonNull(takerOrderId, "takerOrderId must not be null");
         Objects.requireNonNull(makerAccountId, "makerAccountId must not be null");
         Objects.requireNonNull(takerAccountId, "takerAccountId must not be null");
+        Objects.requireNonNull(takerSide, "takerSide must not be null");
         Objects.requireNonNull(holdId, "holdId must not be null");
 
         if (marketSymbol.isBlank()) {

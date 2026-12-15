@@ -17,7 +17,7 @@
 
 ## 3. Edge Cases to Think Through
 - Unlinking the **only** node in a `PriceLevelQueue` (`head` and `tail` must both become `null`, `totalQuantity == 0`).
-- Unlinking the **head**, **tail**, or **middle** node — `prev`/`next` links of neighbors stay consistent and `node.prev`/`node.next` are cleared so double-removal is impossible.
+- Unlinking the **head**, **tail**, or **middle** node — `prev`/`next` links of neighbours stay consistent and `node.prev`/`node.next` are cleared so double-removal is impossible.
 - Decrementing the head order to `0` auto-evicts it from `head`; decrementing more than `remainingQuantity` throws `IllegalArgumentException`.
 - Adding a node that is already attached to a queue fails fast.
 
@@ -28,5 +28,5 @@
 ## 5. Locked Decisions & Implementation Notes
 - **Encapsulation (`OrderNode` + `PriceLevelQueue`):** Mutable fields on `OrderNode` (`remainingQuantity`, `prev`, `next`, `ownerQueue`) are `private`, with package-private link/decrement helpers (`attachAtTail`, `detach`, `decrementRemaining`). Following SpotBugs `EI_EXPOSE_REP`/`EI_EXPOSE_REP2` catches (`docs/bug-log.md`), `PriceLevelQueue` queue mutators and `peekHead()` are also package-private inside `db.peronella.matching.domain`, keeping mutable nodes strictly isolated from `application/` and `adapter/`.
 - **Fail-Fast State Machine Transitions:** `append` on an already-attached node, `remove` on a detached/foreign node, or price/quantity violations throw `IllegalStateException`/`IllegalArgumentException`. `detach()` atomically clears `prev`, `next`, and `ownerQueue`.
-- **Buyer vs Seller `holdId`:** Modeled as `@Nullable UUID holdId` on `OrderNode` (enforced by NullAway) because buyer `BID`s reserve escrow holds while seller `ASK`s may have `null`.
+- **Buyer vs Seller `holdId` & Overflow Guard:** Modelled as `@Nullable UUID holdId` on `OrderNode` (enforced by NullAway) because buyer `BID`s require a non-null escrow `holdId` while seller `ASK`s must have `null`; `OrderNode` also validates `priceMicros <= Long.MAX_VALUE / originalQuantity` at construction so matched trades cannot overflow `TradeExecutedV1`.
 - **Auto-Eviction & Atomic Overflow Checks:** `decrementHead(fillQty)` uses `Math.subtractExact` and automatically unlinks `head` when `remainingQuantity == 0`. `append` computes `Math.addExact(totalQuantity, remaining)` and `Math.incrementExact(size)` *before* mutating any pointer (caught during Break-It review) and is verified against a 300-step randomized differential FIFO model in `PriceLevelQueueTest`.

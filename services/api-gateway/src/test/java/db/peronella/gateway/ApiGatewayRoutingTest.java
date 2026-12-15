@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,7 @@ class ApiGatewayRoutingTest {
 
     private static final AtomicReference<String> CAPTURED_PATH = new AtomicReference<>();
     private static final AtomicReference<String> CAPTURED_CORRELATION_ID = new AtomicReference<>();
+    private static final AtomicReference<List<String>> CAPTURED_CORRELATION_HEADERS = new AtomicReference<>(List.of());
     private static final AtomicReference<String> CAPTURED_TRACEPARENT = new AtomicReference<>();
     private static final HttpServer DOWNSTREAM_STUB = startDownstreamStub();
 
@@ -66,7 +68,47 @@ class ApiGatewayRoutingTest {
 
         assertThat(CAPTURED_PATH.get()).isEqualTo("/api/v1/sample/health");
         assertThat(CAPTURED_CORRELATION_ID.get()).isEqualTo(incomingCorrelationId);
+        assertThat(CAPTURED_CORRELATION_HEADERS.get()).containsExactly(incomingCorrelationId);
         assertThat(CAPTURED_TRACEPARENT.get()).isNotBlank();
+    }
+
+    @Test
+    void generatesSanitizesAndDeduplicatesCorrelationIdHeadersBeforeForwarding() {
+        restTestClient
+                .get()
+                .uri("/api/v1/sample/health")
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectHeader()
+                .value(TracingHeaders.CORRELATION_ID, value -> assertThat(value).isNotBlank());
+
+        assertThat(CAPTURED_CORRELATION_HEADERS.get()).hasSize(1);
+
+        String unsafeCorrelationId = "bad value with spaces!";
+        restTestClient
+                .get()
+                .uri("/api/v1/sample/health")
+                .header(TracingHeaders.CORRELATION_ID, unsafeCorrelationId)
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectHeader()
+                .value(TracingHeaders.CORRELATION_ID, value -> assertThat(value).isNotEqualTo(unsafeCorrelationId));
+
+        assertThat(CAPTURED_CORRELATION_HEADERS.get()).hasSize(1);
+        assertThat(CAPTURED_CORRELATION_HEADERS.get().getFirst()).isNotEqualTo(unsafeCorrelationId);
+
+        restTestClient
+                .get()
+                .uri("/api/v1/sample/health")
+                .headers(headers ->
+                        headers.addAll(TracingHeaders.CORRELATION_ID, List.of("good-id-1", "injected-second-id")))
+                .exchange()
+                .expectStatus()
+                .isOk();
+
+        assertThat(CAPTURED_CORRELATION_HEADERS.get()).hasSize(1);
     }
 
     @Test
@@ -104,7 +146,10 @@ class ApiGatewayRoutingTest {
             HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
             server.createContext("/api/v1/sample/health", exchange -> {
                 CAPTURED_PATH.set(exchange.getRequestURI().getPath());
-                CAPTURED_CORRELATION_ID.set(exchange.getRequestHeaders().getFirst(TracingHeaders.CORRELATION_ID));
+                List<String> correlationHeaders =
+                        exchange.getRequestHeaders().getOrDefault(TracingHeaders.CORRELATION_ID, List.of());
+                CAPTURED_CORRELATION_HEADERS.set(List.copyOf(correlationHeaders));
+                CAPTURED_CORRELATION_ID.set(correlationHeaders.isEmpty() ? null : correlationHeaders.getFirst());
                 CAPTURED_TRACEPARENT.set(exchange.getRequestHeaders().getFirst(TracingHeaders.TRACE_PARENT));
 
                 byte[] body = "{\"status\":\"UP\",\"service\":\"sample-service\"}".getBytes(StandardCharsets.UTF_8);

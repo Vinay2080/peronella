@@ -3,37 +3,48 @@ package db.peronella.sample.common.exception;
 import db.peronella.contracts.error.ProblemDetails;
 import db.peronella.contracts.tracing.TracingHeaders;
 import jakarta.validation.ConstraintViolationException;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * Centralized HTTP exception translator producing RFC 7807 {@link ProblemDetail} payloads for
  * {@code sample-service}.
  *
- * <p>All endpoints rely on this single advice (enforced by ArchUnit) so validation failures, bad
- * JSON payloads, missing routes, and unexpected errors return one predictable JSON contract tagged
- * with the request's {@code correlationId} from MDC.
+ * <p>Extends {@link ResponseEntityExceptionHandler} so standard Spring MVC client errors (405,
+ * 415, missing parameters) are handled here instead of being shadowed by Spring Boot's default
+ * {@code ProblemDetailsExceptionHandler} or falling into the {@code 500} catch-all. All endpoints
+ * rely on this single advice (enforced by ArchUnit) so responses share {@code timestamp} and {@code
+ * correlationId}.
  */
 @RestControllerAdvice
-public class GlobalExceptionHandler {
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     /** Maps {@code @Valid @RequestBody} validation failures to {@code 400 Bad Request}. */
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    ProblemDetail handleMethodArgumentNotValid(MethodArgumentNotValidException ex) {
+    @Override
+    protected @Nullable ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         Map<String, String> errors = new LinkedHashMap<>();
         for (FieldError fieldError : ex.getBindingResult().getFieldErrors()) {
             // Preserve the first validation message if a field violates multiple constraints.
@@ -41,8 +52,7 @@ public class GlobalExceptionHandler {
                     fieldError.getField(), Objects.requireNonNullElse(fieldError.getDefaultMessage(), "Invalid value"));
         }
         ProblemDetail problem = ProblemDetails.validation("Request validation failed", errors);
-        attachCorrelationId(problem);
-        return problem;
+        return createResponseEntity(problem, headers, status, request);
     }
 
     /** Maps method-level {@code @Validated} parameter/constraint violations to {@code 400 Bad Request}. */
@@ -57,23 +67,55 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
-    /** Rejects syntactically invalid JSON or type mismatches without leaking Jackson internals. */
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    ProblemDetail handleHttpMessageNotReadable() {
+    /** Maps query/path parameter type mismatches (e.g. non-numeric int) to {@code 400 Bad Request}. */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ProblemDetail handleMethodArgumentTypeMismatch(MethodArgumentTypeMismatchException ex) {
         return ProblemDetails.of(
+                HttpStatus.BAD_REQUEST,
+                "Invalid Parameter",
+                "Invalid value for parameter '" + ex.getName() + "'",
+                MDC.get(TracingHeaders.CORRELATION_ID_MDC_KEY));
+    }
+
+    /** Rejects syntactically invalid JSON or type mismatches without leaking Jackson internals. */
+    @Override
+    protected @Nullable ResponseEntity<Object> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail problem = ProblemDetails.of(
                 HttpStatus.BAD_REQUEST,
                 "Malformed Request",
                 "Malformed JSON request body",
                 MDC.get(TracingHeaders.CORRELATION_ID_MDC_KEY));
+        return createResponseEntity(problem, headers, status, request);
     }
 
-    @ExceptionHandler(NoResourceFoundException.class)
-    ProblemDetail handleNoResourceFound(NoResourceFoundException ex) {
-        return ProblemDetails.of(
+    @Override
+    protected @Nullable ResponseEntity<Object> handleNoResourceFoundException(
+            NoResourceFoundException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail problem = ProblemDetails.of(
                 HttpStatus.NOT_FOUND,
                 "Resource Not Found",
                 Objects.requireNonNullElse(ex.getMessage(), "Requested resource was not found"),
                 MDC.get(TracingHeaders.CORRELATION_ID_MDC_KEY));
+        return createResponseEntity(problem, headers, status, request);
+    }
+
+    /**
+     * Ensures every {@link ProblemDetail} emitted by {@link ResponseEntityExceptionHandler} (such
+     * as 405 Method Not Allowed, 415 Unsupported Media Type, and missing request parameters) carries
+     * Peronella's UTC {@code timestamp} and {@code correlationId}.
+     */
+    @Override
+    protected ResponseEntity<Object> createResponseEntity(
+            @Nullable Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
+        if (body instanceof ProblemDetail problem) {
+            Map<String, Object> properties = problem.getProperties();
+            if (properties == null || !properties.containsKey(ProblemDetails.TIMESTAMP_PROPERTY)) {
+                problem.setProperty(ProblemDetails.TIMESTAMP_PROPERTY, Instant.now());
+            }
+            attachCorrelationId(problem);
+        }
+        return super.createResponseEntity(body, headers, statusCode, request);
     }
 
     /**

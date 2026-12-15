@@ -54,6 +54,12 @@ class PriceLevelQueueTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new OrderNode(orderId, accountId, holdId, OrderSide.BID, PRICE_MICROS, 0L))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new OrderNode(orderId, accountId, null, OrderSide.BID, PRICE_MICROS, 10L))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new OrderNode(orderId, accountId, holdId, OrderSide.ASK, PRICE_MICROS, 10L))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new OrderNode(orderId, accountId, holdId, OrderSide.BID, Long.MAX_VALUE / 2, 4L))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -225,10 +231,13 @@ class PriceLevelQueueTest {
 
     @Test
     void appendThrowsArithmeticExceptionOnTotalQuantityOverflow() {
-        PriceLevelQueue queue = new PriceLevelQueue(PRICE_MICROS);
-        queue.append(bidNode(Long.MAX_VALUE - 5L));
+        PriceLevelQueue queue = new PriceLevelQueue(1L);
+        OrderNode existing = new OrderNode(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), OrderSide.BID, 1L, Long.MAX_VALUE - 5L);
+        queue.append(existing);
 
-        OrderNode overflowNode = bidNode(10L);
+        OrderNode overflowNode =
+                new OrderNode(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), OrderSide.BID, 1L, 10L);
         assertThatThrownBy(() -> queue.append(overflowNode)).isInstanceOf(ArithmeticException.class);
         assertThat(overflowNode.isAttached()).isFalse();
         assertThat(queue.size()).isEqualTo(1);
