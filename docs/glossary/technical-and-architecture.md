@@ -45,10 +45,18 @@ Plain-English reference for the data structures, concurrency rules, and Spring/J
 
 ## 3. Java, Visibility & Guardrails
 
-- **Hexagonal Architecture (`domain/`, `application/`, `adapter/`):**
-  - `domain/` = pure Java rules (zero Spring, zero JPA/DB).
-  - `application/` = use-case coordination & ports (`WalPort`, `OutboxPort`, `EscrowPort`).
-  - `adapter/` = HTTP controllers, JPA entities/repositories, Kafka/HTTP clients.
+- **Hexagonal Architecture (Ports & Adapters — `domain/`, `application/`, `adapter/`):**
+  - **Core Idea:** Keep the business brain in the centre as pure Java, and plug databases, HTTP controllers, and external services onto the outside via interfaces (**Ports**) and implementations (**Adapters**).
+  - **The 3 Layers (`matching-service`, `settlement-ledger-service`):**
+    1. **`domain/` (The Brain — Pure Java):** `OrderNode`, `PriceLevelQueue`, `LimitOrderBook`, `VolatilityCircuitBreaker`. Zero Spring, zero JPA/SQL, zero HTTP, zero JSON libraries.
+    2. **`application/` (Coordinator + Ports):** `MatchingApplicationService`, `MarketPartitionExecutor`, and **Port interfaces** (`WalPort`, `OutboxPort`, `EscrowPort`) describing *what* the core needs without knowing *how* it is stored or called.
+    3. **`adapter/` (Outside Plugs):**
+       - **Inbound (`adapter/in/web/`):** `OrderController` converts HTTP requests into `application/` calls.
+       - **Outbound (`adapter/out/...`):** `PostgresWalAndOutboxAdapter` (JPA/Postgres) and `StubEscrowAdapter` (Phase 1 stub, swapped to HTTP `RestClient` in Phase 2) implement the `application/` port interfaces.
+  - **Dependency Rule (Arrows Always Point Inward — Enforced by `ArchitectureTest`):**
+    - `adapter/` → `application/` → `domain/`.
+    - `domain/` never imports `application/`, `adapter/`, Spring, or JPA; `application/` never imports `adapter/` or `@Entity` classes.
+  - **Why Here (vs. Vertical Slice):** Used for algorithmic/financial cores (`matching-service`, `settlement-ledger-service`) so core rules are fast-tested in plain Java and external adapters (like `StubEscrowAdapter` → `RestClient`) swap cleanly. Simpler read/CRUD services (`sample-service`, `market-data-service`) use **Vertical Slice** (`<feature>/` + `common/`) to avoid unnecessary port boilerplate.
 - **`public` vs. `package-private` vs. `private`:**
   - `src/main/java` and `src/test/java` share the same runtime package name (`db.peronella.matching.domain`).
   - Keeping `OrderNode` mutable fields `private` and `PriceLevelQueue` mutators `package-private` lets unit tests and `LimitOrderBook` mutate queues safely while blocking `application/` and `adapter/` at compile time.

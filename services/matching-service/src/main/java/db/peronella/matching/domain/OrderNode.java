@@ -6,16 +6,13 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Resting limit-order node inside a {@link PriceLevelQueue} intrusive doubly-linked list.
+ * One waiting LIMIT order inside a {@link PriceLevelQueue} line (for example, one seller at $70).
  *
- * <p>Storing {@code prev}, {@code next}, and {@code ownerQueue} directly on the order node allows the
- * matching engine's {@code HashMap<UUID, OrderNode>} index to unlink any canceled order in {@code
- * O(1)} without scanning the price queue or allocating wrapper list nodes.
+ * <p>Keeping prev, next, and ownerQueue directly on each order lets HashMap cancel any order in
+ * O(1) without scanning the line or creating extra wrapper objects.
  *
- * <p><strong>Encapsulation invariant:</strong> Mutable pointer and quantity fields are {@code
- * private}. External layers can only inspect immutable order metadata and remaining quantity; only
- * package-private methods called by {@link PriceLevelQueue} may attach, relink, detach, or
- * decrement quantities using {@link Math#subtractExact(long, long)}.
+ * <p>Mutable fields are private: outside layers can only read order facts, while PriceLevelQueue
+ * updates links and remainingQuantity safely inside domain/.
  */
 public final class OrderNode {
 
@@ -32,15 +29,14 @@ public final class OrderNode {
     private @Nullable PriceLevelQueue ownerQueue;
 
     /**
-     * Creates a detached resting order node with {@code remainingQuantity == originalQuantity}.
+     * Creates an unattached order node with remainingQuantity equal to originalQuantity.
      *
-     * @param orderId unique order identifier
-     * @param accountId submitting account identifier (used for Self-Trade Prevention checks)
-     * @param holdId buyer escrow hold ID (non-null for {@link OrderSide#BID} holds; {@code null} for
-     *     {@link OrderSide#ASK} offers)
-     * @param side order side ({@code BID} or {@code ASK})
-     * @param priceMicros positive limit price in fixed-point micro-dollars ({@code $1.00 = 1_000_000})
-     * @param originalQuantity positive order quantity in GPU-hours / contract units
+     * @param orderId unique order ID
+     * @param accountId account ID of the trader (used to block self-trades)
+     * @param holdId locked buyer cash ID for BID orders (null for ASK sellers)
+     * @param side BID (buyer) or ASK (seller)
+     * @param priceMicros limit price in micro-dollars ($1.00 = 1_000_000; must be > 0)
+     * @param originalQuantity starting order size in GPU-hours (must be > 0)
      */
     public OrderNode(
             UUID orderId,

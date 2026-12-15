@@ -27,6 +27,7 @@
 6. **Git & Migration Discipline:**
    - **Code & Config Changes:** NEVER commit directly to `main`. Always branch from `main` using `.ai/skills/git-branch-workflow.md`.
    - **Docs-Only Fast Path (`docs/**`, `*.md`, `.ai/**` with zero code/config/SQL/Gradle/CI changes):** Edit directly on the active branch (including `main`) without running Gradle/MCP code loops or TDD/break-it checks; at commit time, create `chore/docs/<slug>`, commit, and `--no-ff` merge into `main` so `.githooks/pre-commit` stays intact.
+   - **Comments/Javadoc-Only Fast Path (`*.java` changes strictly limited to `//` or `/** ... */` text, zero code/imports/annotations/signatures changed):** Skip TDD/break-it loops and Docker/Testcontainers `:check`; verify the touched file stays `<= 400` lines (if `> 400`, stop and split on a full code branch), optionally run `get_file_problems`, run `.\gradlew.bat :<module>:spotlessApply :<module>:compileJava :<module>:compileTestJava`, then branch `chore/<module>/<slug>` at commit time and `--no-ff` merge into `main`.
    - NEVER edit or delete an already-applied Flyway migration (`V*__*.sql`); always add a new versioned migration.
    - NEVER skip tests (`-x test`) or bypass formatting/architecture checks on code/config changes.
 7. **Testing Strategy:** Follow `.ai/skills/testing-strategy.md` (`docs/decisions/002-testing-strategy.md`): include unit, slice (`@WebMvcTest`/`@DataJpaTest`), Testcontainers PostgreSQL integration, ArchUnit tests (never H2), and phase-required concurrency/chaos invariant tests.
