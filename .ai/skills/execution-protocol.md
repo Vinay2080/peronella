@@ -3,6 +3,8 @@
 This document defines the **deterministic, mandatory execution loop** for planning, implementing, inspecting, testing, documenting, and merging any code or configuration change in `peronella` (Java 25 + Spring Boot 4.2.0 / Spring Framework 7 + Gradle Multi-Project).
 
 > **Docs-Only Fast Path:** If a change touches **only** documentation/guide files (`docs/**`, `*.md`, `.ai/**`) and modifies zero code, SQL, YAML/JSON config, Gradle, or CI files, skip the 9-step loop below (no upfront branch, no MCP Java lint, no TDD/Gradle run) and edit directly on the current branch; create `chore/docs/<slug>` only at commit time and `--no-ff` merge into `main`.
+>
+> **Comments/Javadoc-Only Fast Path:** If a `.java` change modifies **only** comments/Javadoc (zero executable code, imports, signatures, or annotations), skip TDD, break-it loops, and Docker/Testcontainers `:check` (MCP `get_file_problems` optional). You MUST still verify each touched `.java` file stays `<= 400` lines (if `> 400`, stop and split on a full code branch), run `.\gradlew.bat :<module>:spotlessApply :<module>:compileJava :<module>:compileTestJava`, and branch `chore/<module>/<slug>` before committing and `--no-ff` merging into `main`.
 
 ---
 

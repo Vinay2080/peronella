@@ -4,16 +4,12 @@ import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Single price-level FIFO queue backed by an intrusive doubly-linked list of {@link OrderNode}s.
+ * FIFO waiting line for all resting orders at one exact price (for example, all sellers at $70).
  *
- * <p>All operations — {@link #append(OrderNode)}, {@link #remove(OrderNode)}, {@link #peekHead()},
- * and {@link #decrementHead(long)} — execute in strict {@code O(1)} time without wrapper node
- * allocations, while maintaining exact aggregated {@link #totalQuantity()} via {@link
- * Math#addExact(long, long)} and {@link Math#subtractExact(long, long)}.
+ * <p>Runs append, remove, peekHead, and decrementHead in O(1) time while keeping totalQuantity
+ * exact with Math.addExact and Math.subtractExact.
  *
- * <p><strong>Concurrency &amp; Encapsulation invariant:</strong> Not thread-safe on its own; mutated
- * exclusively by the single-writer per-market matching thread via package-private queue operations
- * inside {@code db.peronella.matching.domain}.
+ * <p>Not thread-safe on its own: each market runs sequentially on one dedicated writer thread.
  */
 public final class PriceLevelQueue {
 
@@ -24,9 +20,9 @@ public final class PriceLevelQueue {
     private long totalQuantity;
 
     /**
-     * Creates an empty FIFO queue for a single positive price level.
+     * Creates an empty waiting line for one positive price.
      *
-     * @param priceMicros limit price shared by every order in this queue ({@code > 0})
+     * @param priceMicros exact limit price shared by every order in this line (must be > 0)
      */
     public PriceLevelQueue(long priceMicros) {
         if (priceMicros <= 0) {
@@ -56,11 +52,10 @@ public final class PriceLevelQueue {
     }
 
     /**
-     * Appends a detached order node to the tail of this queue in {@code O(1)} time.
+     * Adds a detached order to the back (tail) of this line in O(1) time.
      *
-     * <p>Validates price match, positive remaining quantity, non-attachment, and {@code long}
-     * addition overflow <em>before</em> mutating any links so a rejected append leaves both the
-     * queue and node unchanged.
+     * <p>Checks price match, quantity > 0, non-attachment, and overflow before changing any links, so
+     * a failed call leaves both queue and node untouched.
      */
     void append(OrderNode node) {
         Objects.requireNonNull(node, "node must not be null");
@@ -92,9 +87,9 @@ public final class PriceLevelQueue {
     }
 
     /**
-     * Unlinks an arbitrary resting order node from this queue in {@code O(1)} time.
+     * Removes an order from anywhere in this line (front, middle, or back) in O(1) time.
      *
-     * @throws IllegalStateException if {@code node} is detached or belongs to a different queue
+     * @throws IllegalStateException if the order is already detached or belongs to a different line
      */
     void remove(OrderNode node) {
         Objects.requireNonNull(node, "node must not be null");
@@ -121,12 +116,13 @@ public final class PriceLevelQueue {
     }
 
     /**
-     * Applies a fill of {@code fillQuantity} to the FIFO head order, automatically unlinking and
-     * clearing {@code head} when its {@code remainingQuantity} reaches {@code 0}.
+     * Subtracts a trade fill (e.g. 5 -> 2) from the front (head) order.
      *
-     * @return the head {@link OrderNode} that was partially or completely filled
-     * @throws IllegalStateException if the queue is empty
-     * @throws IllegalArgumentException if {@code fillQuantity <= 0} or exceeds head remaining quantity
+     * <p>Automatically removes head from the line when remainingQuantity reaches 0.
+     *
+     * @return the front OrderNode that was partially or completely filled
+     * @throws IllegalStateException if the line is empty
+     * @throws IllegalArgumentException if fillQuantity <= 0 or > head's remainingQuantity
      */
     OrderNode decrementHead(long fillQuantity) {
         OrderNode currentHead = head;

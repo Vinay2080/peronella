@@ -4,6 +4,7 @@ Follow this workflow for every change in the repository.
 
 ## 1. Branching Rules
 - **Docs-Only Fast Path (`docs/**`, `*.md`, `.ai/**` with zero code, SQL, YAML, Gradle, or CI changes):** Edit directly on `main` without Gradle/MCP/TDD checks; at commit time, branch `chore/docs/<slug>`, commit with `docs(<scope>): ...`, `--no-ff` merge into `main`, and delete the branch.
+- **Comments/Javadoc-Only Fast Path (`*.java` edits changing ONLY `//` or `/** ... */` comments):** Edit directly on `main` skipping Docker/Testcontainers `:check`, verify `<= 400` lines per touched `.java` file (otherwise branch and refactor with full `:check`), run `:<module>:spotlessApply :<module>:compileJava :<module>:compileTestJava`, then branch `chore/<module>/<slug>` at commit time, commit, `--no-ff` merge into `main`, and delete the branch.
 - For all code, config, schema, or build changes, never commit directly to `main`. Create a branch from up-to-date `main`:
   - `feat/<service>/<slug>` — new feature in a service (e.g., `feat/order/create-order`)
   - `fix/<service>/<slug>` — bug fix in a service (e.g., `fix/sample-service/add-health-timestamp`)
