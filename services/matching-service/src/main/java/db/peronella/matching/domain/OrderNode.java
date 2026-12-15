@@ -47,14 +47,24 @@ public final class OrderNode {
             long originalQuantity) {
         this.orderId = Objects.requireNonNull(orderId, "orderId must not be null");
         this.accountId = Objects.requireNonNull(accountId, "accountId must not be null");
-        this.holdId = holdId;
         this.side = Objects.requireNonNull(side, "side must not be null");
+        if (side == OrderSide.BID && holdId == null) {
+            throw new IllegalArgumentException("BID orders require a non-null holdId");
+        }
+        if (side == OrderSide.ASK && holdId != null) {
+            throw new IllegalArgumentException("ASK orders must not carry a holdId");
+        }
         if (priceMicros <= 0) {
             throw new IllegalArgumentException("priceMicros must be > 0");
         }
         if (originalQuantity <= 0) {
             throw new IllegalArgumentException("originalQuantity must be > 0");
         }
+        // Fail fast at admission so partial/fulfills can never overflow TradeExecutedV1 notional.
+        if (priceMicros > Long.MAX_VALUE / originalQuantity) {
+            throw new IllegalArgumentException("priceMicros * originalQuantity exceeds Long.MAX_VALUE");
+        }
+        this.holdId = holdId;
         this.priceMicros = priceMicros;
         this.originalQuantity = originalQuantity;
         this.remainingQuantity = originalQuantity;

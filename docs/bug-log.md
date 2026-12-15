@@ -41,6 +41,16 @@ Append a structured entry below before merging to `main` whenever we fix a runti
 - **Fix:** Added `java.time.Instant timestamp` to `db.peronella.sample.health.HealthResponse` and populated `Instant.now()` in `db.peronella.sample.health.HealthController#health()`.
 - **Verification Test:** `HealthIntegrationTest#healthEndpointReturnsUpStatusWithDatabaseContextAndUtcTimestamp`, `HealthControllerTest#healthEndpointReturnsUpStatus`, and `ApiGatewayRoutingTest#routesSampleHealthAndPropagatesTraceAndCorrelationHeaders` via `.\gradlew.bat spotlessApply :services:sample-service:check :services:api-gateway:check` (plus full `.\gradlew.bat spotlessApply check`).
 
+### [2026-12-16] Review Blockers: `TradeExecutedV1` `takerSide`, MVC 4xx Handling, `OrderNode` Guards & Gateway Header Smuggling
+- **Date:** 2026-12-16
+- **Branch / Commit:** `fix/platform/review-blockers` / `fix(platform): resolve C1, M1-M4, and m1 review blockers`
+- **Affected Service(s):** `libs/platform-contracts`, `services/matching-service`, `services/sample-service`, `services/api-gateway`
+- **Symptom:** (1) `TradeExecutedV1` omitted `takerSide`, blocking Phase 2 buyer/seller identification; (2) `GlobalExceptionHandler` was shadowed by Spring Boot `ProblemDetailsExceptionHandler` (stripping `errors`/`timestamp`/`correlationId`) and turned `MethodArgumentTypeMismatchException` into `500`; (3) `OrderNode` allowed `priceMicros * originalQuantity` `long` overflow and `BID` with `null` `holdId`; (4) `CorrelationIdFilter` skipped `CorrelationIdRequestWrapper` when multiple `X-Correlation-Id` headers were sent; (5) `spotbugs-exclude.xml` used `~.*\.*` instead of `~.*\..*` and suppressed `EI_EXPOSE_REP` on `*Service`.
+- **Root Cause:** Missing `OrderSide takerSide` field on `TradeExecutedV1`; `GlobalExceptionHandler` did not extend `ResponseEntityExceptionHandler` (`@ConditionalOnMissingBean` keeps Spring Boot's default handler active at `@Order(0)`); `OrderNode` lacked cross-field invariants; `CorrelationIdFilter` checked `getHeader()` instead of `getHeaders()`; SpotBugs filter regex typo.
+- **Contract / DB Impact:** Added non-null `OrderSide takerSide` to `TradeExecutedV1` in `libs/platform-contracts` (no Flyway/DB changes).
+- **Fix:** Added `takerSide` to `TradeExecutedV1`; extended `ResponseEntityExceptionHandler` + handled `MethodArgumentTypeMismatchException` in `GlobalExceptionHandler`; enforced `BID`/`ASK` `holdId` invariants and `priceMicros <= Long.MAX_VALUE / originalQuantity` in `OrderNode`; checked `Collections.list(request.getHeaders(...)).size() == 1` in `CorrelationIdFilter`; tightened `spotbugs-exclude.xml` to `~.*\..*` + `EI_EXPOSE_REP2` without `*Service`.
+- **Verification Test:** `ExchangeEventsTest`, `ProblemDetailsTest`, `PriceLevelQueueTest`, `GlobalExceptionHandlerTest`, `CorrelationIdFilterTest`, and `ApiGatewayRoutingTest` via `.\gradlew.bat spotlessApply check --no-daemon`.
+
 ---
 
 ## Recurring Pitfalls & Dev-Caught Issues

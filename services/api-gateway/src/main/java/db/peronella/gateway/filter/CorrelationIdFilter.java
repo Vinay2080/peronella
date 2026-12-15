@@ -32,17 +32,18 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
-        String existing = request.getHeader(TracingHeaders.CORRELATION_ID);
-        // Reject missing/unsafe values (e.g., CR/LF header-injection attempts) before propagating or logging.
+        List<String> incomingValues = Collections.list(request.getHeaders(TracingHeaders.CORRELATION_ID));
+        String existing = incomingValues.size() == 1 ? incomingValues.getFirst() : null;
+        // Reject missing, duplicate, or unsafe values (e.g., CR/LF header-injection attempts) before propagating.
         String correlationId = TracingHeaders.resolveCorrelationId(existing);
 
         response.setHeader(TracingHeaders.CORRELATION_ID, correlationId);
         MDC.put(TracingHeaders.CORRELATION_ID_MDC_KEY, correlationId);
         try {
-            // Servlet requests are read-only; wrap only when we generated/replaced the header so
-            // Spring Cloud Gateway forwards the sanitized X-Correlation-Id downstream.
+            // Servlet requests are read-only; wrap unless exactly one clean header already matches.
+            boolean singleMatchingHeader = incomingValues.size() == 1 && correlationId.equals(existing);
             HttpServletRequest wrappedRequest =
-                    correlationId.equals(existing) ? request : new CorrelationIdRequestWrapper(request, correlationId);
+                    singleMatchingHeader ? request : new CorrelationIdRequestWrapper(request, correlationId);
             filterChain.doFilter(wrappedRequest, response);
         } finally {
             // Mandatory on pooled/virtual threads so correlation IDs never leak to unrelated requests.

@@ -11,12 +11,13 @@ import tools.jackson.databind.json.JsonMapper;
 class ExchangeEventsTest {
 
     private static final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
+    private static final Instant NOW = Instant.parse("2026-12-07T17:00:00Z");
 
     @Test
     void tradeExecutedV1RoundTripsJsonAndExposesVersionedEventType() {
         TradeExecutedV1 event = new TradeExecutedV1(
                 UUID.randomUUID(),
-                Instant.parse("2026-12-07T17:00:00Z"),
+                NOW,
                 UUID.randomUUID(),
                 "H100-80G-US-EAST-1HR",
                 42L,
@@ -24,12 +25,14 @@ class ExchangeEventsTest {
                 UUID.randomUUID(),
                 UUID.randomUUID(),
                 UUID.randomUUID(),
+                OrderSide.BID,
                 UUID.randomUUID(),
                 2_495_000L,
                 4L,
                 9_980_000L);
 
         assertEquals(TradeExecutedV1.EVENT_TYPE, event.eventType());
+        assertEquals(OrderSide.BID, event.takerSide());
 
         String json = JSON_MAPPER.writeValueAsString(event);
         TradeExecutedV1 restored = JSON_MAPPER.readValue(json, TradeExecutedV1.class);
@@ -37,15 +40,16 @@ class ExchangeEventsTest {
     }
 
     @Test
-    void tradeExecutedV1RejectsSelfTradeOverflowAndMismatchedNotional() {
+    @SuppressWarnings("DataFlowIssue")
+    void tradeExecutedV1RejectsInvalidInvariantsAndNullRequiredFields() {
         UUID sameAccount = UUID.randomUUID();
-        Instant now = Instant.parse("2026-12-07T17:00:00Z");
+        UUID sameOrder = UUID.randomUUID();
 
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new TradeExecutedV1(
                         UUID.randomUUID(),
-                        now,
+                        NOW,
                         UUID.randomUUID(),
                         "H100-80G-US-EAST-1HR",
                         1L,
@@ -53,7 +57,116 @@ class ExchangeEventsTest {
                         UUID.randomUUID(),
                         sameAccount,
                         sameAccount,
+                        OrderSide.BID,
                         UUID.randomUUID(),
+                        1_000_000L,
+                        2L,
+                        2_000_000L));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new TradeExecutedV1(
+                        UUID.randomUUID(),
+                        NOW,
+                        UUID.randomUUID(),
+                        "H100-80G-US-EAST-1HR",
+                        1L,
+                        sameOrder,
+                        sameOrder,
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        OrderSide.ASK,
+                        UUID.randomUUID(),
+                        1_000_000L,
+                        2L,
+                        2_000_000L));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new TradeExecutedV1(
+                        UUID.randomUUID(),
+                        NOW,
+                        UUID.randomUUID(),
+                        "H100-80G-US-EAST-1HR",
+                        0L,
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        OrderSide.BID,
+                        UUID.randomUUID(),
+                        1_000_000L,
+                        2L,
+                        2_000_000L));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new TradeExecutedV1(
+                        UUID.randomUUID(),
+                        NOW,
+                        UUID.randomUUID(),
+                        "H100-80G-US-EAST-1HR",
+                        1L,
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        OrderSide.BID,
+                        UUID.randomUUID(),
+                        0L,
+                        2L,
+                        0L));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new TradeExecutedV1(
+                        UUID.randomUUID(),
+                        NOW,
+                        UUID.randomUUID(),
+                        "H100-80G-US-EAST-1HR",
+                        1L,
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        OrderSide.BID,
+                        UUID.randomUUID(),
+                        1_000_000L,
+                        0L,
+                        0L));
+
+        assertThrows(
+                NullPointerException.class,
+                () -> new TradeExecutedV1(
+                        UUID.randomUUID(),
+                        NOW,
+                        UUID.randomUUID(),
+                        "H100-80G-US-EAST-1HR",
+                        1L,
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        null,
+                        UUID.randomUUID(),
+                        1_000_000L,
+                        2L,
+                        2_000_000L));
+
+        assertThrows(
+                NullPointerException.class,
+                () -> new TradeExecutedV1(
+                        UUID.randomUUID(),
+                        NOW,
+                        UUID.randomUUID(),
+                        "H100-80G-US-EAST-1HR",
+                        1L,
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        OrderSide.ASK,
+                        null,
                         1_000_000L,
                         2L,
                         2_000_000L));
@@ -62,7 +175,7 @@ class ExchangeEventsTest {
                 ArithmeticException.class,
                 () -> new TradeExecutedV1(
                         UUID.randomUUID(),
-                        now,
+                        NOW,
                         UUID.randomUUID(),
                         "H100-80G-US-EAST-1HR",
                         1L,
@@ -70,6 +183,7 @@ class ExchangeEventsTest {
                         UUID.randomUUID(),
                         UUID.randomUUID(),
                         UUID.randomUUID(),
+                        OrderSide.BID,
                         UUID.randomUUID(),
                         Long.MAX_VALUE,
                         2L,
@@ -79,7 +193,7 @@ class ExchangeEventsTest {
                 IllegalArgumentException.class,
                 () -> new TradeExecutedV1(
                         UUID.randomUUID(),
-                        now,
+                        NOW,
                         UUID.randomUUID(),
                         "H100-80G-US-EAST-1HR",
                         1L,
@@ -87,6 +201,7 @@ class ExchangeEventsTest {
                         UUID.randomUUID(),
                         UUID.randomUUID(),
                         UUID.randomUUID(),
+                        OrderSide.BID,
                         UUID.randomUUID(),
                         1_000_000L,
                         2L,

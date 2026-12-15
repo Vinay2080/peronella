@@ -9,12 +9,11 @@
     -->
     <Match>
         <Or>
-            <Class name="~.*\.*Controller"/>
-            <Class name="~.*\.*Service"/>
-            <Class name="~.*\.*Filter"/>
-            <Class name="~.*\.*Config"/>
-            <Class name="~.*\.*GlobalExceptionHandler"/>
+            <Class name="~.*\..*Controller"/>
+            <Class name="~.*\..*Filter"/>
+            <Class name="~.*\..*Config"/>
+            <Class name="~.*\..*GlobalExceptionHandler"/>
         </Or>
-        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
     </Match>
 </FindBugsFilter>

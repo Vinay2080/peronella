@@ -19,13 +19,13 @@ Establish the Phase 0 messaging and persistence foundation for the Spot GPU Comp
 1. **PostgreSQL Isolated Databases (`infra/postgres/init-databases.sql`):**
    - Keep `sample_db` and add `matching_db`, `ledger_db`, and `market_data_db` with `GRANT ALL PRIVILEGES` to `peronella`.
 2. **Local Kafka KRaft + Kafka UI (`compose.yaml`):**
-   - Add `kafka` service (`apache/kafka` KRaft single-node, host port `9092`, internal listener `kafka:29092`, healthcheck, persistent volume).
+   - Add `kafka` service (`apache/kafka` KRaft single-node, host port `9092`, internal listener `kafka:29092`, health check, persistent volume).
    - Add `kafka-init` one-shot service pre-creating `exchange.trades.v1`, `exchange.trades.v1.DLT`, `exchange.orderbook-deltas.v1`, and `exchange.market-events.v1` (3 partitions each).
    - Add `kafka-ui` (`ghcr.io/kafbat/kafka-ui`, port `8085:8080`) wired to `kafka:29092`.
 3. **Immutable Event Contracts (`libs/platform-contracts/src/main/java/db/peronella/contracts/event/`):**
    - `ExchangeTopics`: Topic name constants (`TRADES_V1`, `TRADES_V1_DLT`, `ORDERBOOK_DELTAS_V1`, `MARKET_EVENTS_V1`).
    - `OrderSide`: Enum (`BID`, `ASK`).
-   - `TradeExecutedV1` (`DomainEvent`): `eventId`, `occurredAt`, `tradeId`, `marketSymbol`, `sequenceNumber`, `makerOrderId`, `takerOrderId`, `makerAccountId`, `takerAccountId`, `holdId`, `priceMicros`, `quantity`, `totalNotionalMicros` — compact constructor validates positive values, non-blank `marketSymbol`, `sequenceNumber >= 1`, and `Math.multiplyExact(priceMicros, quantity) == totalNotionalMicros`.
+   - `TradeExecutedV1` (`DomainEvent`): `eventId`, `occurredAt`, `tradeId`, `marketSymbol`, `sequenceNumber`, `makerOrderId`, `takerOrderId`, `makerAccountId`, `takerAccountId`, `takerSide`, `holdId`, `priceMicros`, `quantity`, `totalNotionalMicros` — compact constructor validates positive values, non-blank `marketSymbol`, `sequenceNumber >= 1`, `takerSide` non-null, and `Math.multiplyExact(priceMicros, quantity) == totalNotionalMicros`.
    - `OrderBookDeltaV1` (`DomainEvent`): `eventId`, `occurredAt`, `marketSymbol`, `sequenceNumber`, `side`, `priceMicros`, `newTotalQuantityAtLevel` (`>= 0`).
    - `MarketHaltedV1` (`DomainEvent`): `eventId`, `occurredAt`, `marketSymbol`, `sequenceNumber`, `reason`, `haltDurationMillis` (`> 0`).
 4. **Tests & Docs:**
