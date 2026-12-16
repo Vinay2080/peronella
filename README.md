@@ -13,6 +13,7 @@ Built on strict DB-per-service isolation, compile-time null/static safety, ArchU
 - **North Star & Roadmap:** [`docs/product-spec.md`](./docs/product-spec.md)
 - **System & Service Architecture:** [`docs/architecture.md`](./docs/architecture.md)
 - **Architecture Decision Records:** [`docs/decisions/`](./docs/decisions/)
+- **External References & Reading Guide:** [`docs/references.md`](./docs/references.md)
 - **Engineering Bug Log:** [`docs/bug-log.md`](./docs/bug-log.md)
 
 ## Quickstart
