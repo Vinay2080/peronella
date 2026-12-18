@@ -1,0 +1,8 @@
+# Future Improvements & Post-Phase-4 Backlog
+
+> **Scope Guardrail:** Items here are **explicitly deferred past Phase 4** so Phases 1–4 stay strictly aligned with [`docs/product-spec.md`](./product-spec.md) and [`docs/tasks/000-phase-roadmap.md`](./tasks/000-phase-roadmap.md).
+
+| ID | Topic | Problem / Question | Proposed Direction & Why It Fits Later | Status |
+| --- | --- | --- | --- | --- |
+| `BL-001` | **Standardized GPU Contract Grades & Hardware Spec Catalog** | `Market Symbol` currently uses 4 tags (`<GPU>-<VRAM>-<REGION>-<DURATION>`, e.g. `H100-80G-US-EAST-1HR`), which doesn't distinguish 2–5 hardware specs (e.g., SXM5 + NVLink/InfiniBand vs. PCIe, CPU/RAM ratio, NVMe, SLA). Putting heterogeneous servers in one queue risks matching a buyer with incompatible hardware, while splitting into arbitrary custom filters destroys order-book liquidity. | Keep `LimitOrderBook` keyed by an opaque `marketSymbol` (zero matching-engine rewrite needed). Add standardized contract-grade tiers (`H100-80G-SXM-...`, `H100-80G-PCIE-...`) plus a control-plane `market-catalog` lookup table mapping each `marketSymbol` to guaranteed minimum hardware/SLA specs. | `Deferred (Post-Phase 4)` |
+| `BL-002` | **Atomic Cancel/Replace (`ModifyOrder`) Convenience Endpoint** | Repricing a resting `LIMIT` order currently requires two client calls (`DELETE /api/v1/orders/{orderId}` + `POST /api/v1/orders`), because in-place price/quantity edits cannot preserve FIFO time priority or buyer escrow holds. | Optional application-layer wrapper executing `CancelOrder` followed by `PlaceOrder` sequentially on the same single-writer `MarketPartitionExecutor` thread (loses old FIFO slot cleanly while avoiding an extra client round-trip). | `Deferred (Post-Phase 4)` |

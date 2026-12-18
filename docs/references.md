@@ -37,9 +37,9 @@
 | **Jane Street, Coinbase, Kraken & Uber Engineering** | Industry talks/blogs: *"How to Build an Exchange"* (Jane Street), deterministic STP inside the matching loop (Coinbase), Rust/C++ matching isolation (Kraken), and append-only `LedgerStore` (Uber). | *(Search titles by company engineering blog / YouTube)* |
 
 ### Core Books Covering the Full Stack
-1. **HLD & LLD of Exchanges:** Alex Xu & Sahn Lam — *System Design Interview: An Insider's Guide, Vol. 2* (**"Stock Exchange"** chapter: Gateway -> Risk/Wallet -> Sequencer -> Matching Engine -> Order Book -> Market Data -> Ledger).
+1. **HLD & LLD of Exchanges:** Alex Xu & Sahn Lam — *System Design Interview: An Insider's Guide, Vol. 2* (**"Stock Exchange"** chapter: Gateway → Risk/Wallet → Sequencer → Matching Engine → Order Book → Market Data → Ledger).
 2. **Distributed Data & Reliability:** Martin Kleppmann — *Designing Data-Intensive Applications* (WAL, single-writer logs, idempotency, derived CQRS streams).
-3. **Business Model -> Code Translation:** Eric Evans — *Domain-Driven Design* (Ubiquitous Language, Aggregates, Domain Events, Hexagonal boundaries).
+3. **Business Model → Code Translation:** Eric Evans — *Domain-Driven Design* (Ubiquitous Language, Aggregates, Domain Events, Hexagonal boundaries).
 
 ---
 
@@ -66,6 +66,6 @@
 
 ## 6. Recommended Reading Order Right Now (Post-`007c`)
 1. **15 min (HLD + Concurrency):** Read *The LMAX Architecture* ([martinfowler.com/articles/lmax.html](https://martinfowler.com/articles/lmax.html)).
-2. **20 min (Business -> HLD/LLD):** Read the *"Stock Exchange"* chapter in *System Design Interview Vol. 2* (ByteByteGo) alongside [`docs/product-spec.md`](./product-spec.md).
+2. **20 min (Business → HLD/LLD):** Read the *"Stock Exchange"* chapter in *System Design Interview Vol. 2* (ByteByteGo) alongside [`docs/product-spec.md`](./product-spec.md).
 3. **10 min (Phase 1 Decisions):** Read [`docs/decisions/005-phase1-matching-engine-architecture.md`](./decisions/005-phase1-matching-engine-architecture.md).
 4. **15 min (Before Phase 2 Ledger):** Read Stripe's *Ledger* post and TigerBeetle's *Double-Entry Accounting* docs.
