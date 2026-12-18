@@ -14,6 +14,7 @@ Built on strict DB-per-service isolation, compile-time null/static safety, ArchU
 - **System & Service Architecture:** [`docs/architecture.md`](./docs/architecture.md)
 - **Architecture Decision Records:** [`docs/decisions/`](./docs/decisions/)
 - **External References & Reading Guide:** [`docs/references.md`](./docs/references.md)
+- **Post-Phase-4 Backlog:** [`docs/backlog.md`](./docs/backlog.md)
 - **Engineering Bug Log:** [`docs/bug-log.md`](./docs/bug-log.md)
 
 ## Quickstart
