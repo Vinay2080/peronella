@@ -10,6 +10,11 @@ Before planning or writing code for any new feature, service, contract, refactor
   - Which module(s) and layer(s) (`domain/`, `application/`, `adapter/`, or feature slice) are involved.
   - How it connects to what is already built.
 
+## 1.5 Business-Logic Red-Team (`the-fool` Premise Check)
+- Before locking technical options on any new phase, domain model, or contract, ask **one quick `the-fool` business-premise question** (especially for real-world hardware/finance rules):
+  - *"What real-world constraint or edge case did our spec simplify (for example: GPU interconnect fungibility, partial/stale quotes during halts, or settlement timing), and does our current design stay compatible?"*
+- If the gap belongs out of the active phase's scope, record it in [`docs/backlog.md`](../docs/backlog.md) instead of bloating the active sub-phase.
+
 ## 2. Decision Matrix (Present ALL Viable Options)
 - Identify every meaningful technical, architectural, schema, API, concurrency, or trade-off decision for this step (do **not** silently pick defaults on non-trivial choices).
 - For **each** decision, present:
