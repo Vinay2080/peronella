@@ -1,6 +1,6 @@
-# Peronella — Spot GPU Compute Exchange & Settlement Engine
+# Peronella — Intraday Electricity Exchange & Settlement Engine
 
-Peronella is a hybrid Microservices + Event-Driven continuous double-auction exchange for spot GPU-hour compute contracts (e.g., `H100-80G-US-EAST-1HR`).
+Peronella is a hybrid Microservices + Event-Driven continuous double-auction exchange for intraday wholesale electricity contracts (e.g., `PWR-BASE-ERCOT-1H`, whole `MWh`).
 It combines an in-memory single-writer Limit Order Book with deterministic WAL crash recovery, an immutable double-entry settlement ledger over Kafka, and a CQRS market-data projection with live SSE streaming.
 Built on strict DB-per-service isolation, compile-time null/static safety, ArchUnit enforcement, and end-to-end distributed tracing.
 

@@ -31,7 +31,7 @@ public sealed interface MatchCommand permits MatchCommand.PlaceOrder, MatchComma
      * @param orderType LIMIT (matches up to priceMicros then rests) or MARKET (sweeps immediately)
      * @param stpMode self-trade prevention rule when matching an order from the same accountId
      * @param priceMicros limit price in micro-dollars for LIMIT orders (must be 0 for MARKET)
-     * @param quantity order size in GPU-hours (must be > 0)
+     * @param quantity order size in MWh (must be > 0)
      * @param marketSeq strictly increasing per-market command sequence (>= 1)
      * @param occurredAt deterministic UTC timestamp supplied by the application layer
      */

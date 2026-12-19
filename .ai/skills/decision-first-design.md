@@ -6,13 +6,13 @@ Before planning or writing code for any new feature, service, contract, refactor
 
 ## 1. Plain-English Stage Framing ("What Are We Doing?")
 - State clearly in 2–4 bullets:
-  - What problem this step solves in the Spot GPU Exchange (`docs/product-spec.md`).
+  - What problem this step solves in the Intraday Electricity Exchange (`docs/product-spec.md`).
   - Which module(s) and layer(s) (`domain/`, `application/`, `adapter/`, or feature slice) are involved.
   - How it connects to what is already built.
 
 ## 1.5 Business-Logic Red-Team (`the-fool` Premise Check)
 - Before locking technical options on any new phase, domain model, or contract, ask **one quick `the-fool` business-premise question** (especially for real-world hardware/finance rules):
-  - *"What real-world constraint or edge case did our spec simplify (for example: GPU interconnect fungibility, partial/stale quotes during halts, or settlement timing), and does our current design stay compatible?"*
+  - *"What real-world constraint or edge case did our spec simplify (for example: grid imbalance penalties, gate-closure expiry, partial/stale quotes during halts, or settlement timing), and does our current design stay compatible?"*
 - If the gap belongs out of the active phase's scope, record it in [`docs/backlog.md`](../docs/backlog.md) instead of bloating the active sub-phase.
 
 ## 2. Decision Matrix (Present ALL Viable Options)

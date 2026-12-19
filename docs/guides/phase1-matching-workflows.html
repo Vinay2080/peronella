@@ -265,7 +265,7 @@
       <span class="badge">Choice: Partitioned Single-Thread Executor</span>
     </div>
     <p class="why">
-      <strong>Problem:</strong> Two users click "Buy" and "Cancel" on the exact same GPU market at the exact same microsecond.
+      <strong>Problem:</strong> Two users click "Buy" and "Cancel" on the exact same electricity market at the exact same microsecond.
       If two threads mutate the <code>TreeMap</code> + linked list together, pointers break or an order gets both filled AND canceled.
     </p>
 
@@ -278,26 +278,26 @@
       <g font-family="system-ui, sans-serif" font-size="12">
         <rect x="16" y="18" width="185" height="44" rx="8" fill="#0f172a" stroke="#64748b"/>
         <text x="108" y="38" text-anchor="middle" fill="#e2e8f0" font-weight="600">HTTP Virtual Thread 1</text>
-        <text x="108" y="54" text-anchor="middle" fill="#94a3b8">Fill H100-US-EAST</text>
+        <text x="108" y="54" text-anchor="middle" fill="#94a3b8">Fill PWR-ERCOT-1H</text>
 
         <rect x="16" y="72" width="185" height="44" rx="8" fill="#0f172a" stroke="#64748b"/>
         <text x="108" y="92" text-anchor="middle" fill="#e2e8f0" font-weight="600">HTTP Virtual Thread 2</text>
-        <text x="108" y="108" text-anchor="middle" fill="#94a3b8">Cancel H100-US-EAST</text>
+        <text x="108" y="108" text-anchor="middle" fill="#94a3b8">Cancel PWR-ERCOT-1H</text>
 
         <rect x="16" y="124" width="185" height="34" rx="8" fill="#0f172a" stroke="#64748b"/>
-        <text x="108" y="145" text-anchor="middle" fill="#94a3b8">Thread 3: Order A100-EU</text>
+        <text x="108" y="145" text-anchor="middle" fill="#94a3b8">Thread 3: Order PWR-EU-DE</text>
 
         <line x1="201" y1="40" x2="270" y2="58" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow1)"/>
         <line x1="201" y1="94" x2="270" y2="70" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow1)"/>
         <line x1="201" y1="141" x2="270" y2="141" stroke="#34d399" stroke-width="2" marker-end="url(#arrow1)"/>
 
         <rect x="276" y="24" width="265" height="72" rx="10" fill="#0f172a" stroke="#38bdf8"/>
-        <text x="408" y="47" text-anchor="middle" fill="#38bdf8" font-weight="700">Executor["H100-US-EAST"]</text>
+        <text x="408" y="47" text-anchor="middle" fill="#38bdf8" font-weight="700">Executor["PWR-ERCOT-1H"]</text>
         <text x="408" y="66" text-anchor="middle" fill="#cbd5e1">FIFO Queue: [Fill] → then [Cancel]</text>
         <text x="408" y="83" text-anchor="middle" fill="#94a3b8">Runs one after another on 1 thread</text>
 
         <rect x="276" y="114" width="265" height="44" rx="10" fill="#0f172a" stroke="#34d399"/>
-        <text x="408" y="135" text-anchor="middle" fill="#34d399" font-weight="700">Executor["A100-EU"] (Parallel!)</text>
+        <text x="408" y="135" text-anchor="middle" fill="#34d399" font-weight="700">Executor["PWR-EU-DE"] (Parallel!)</text>
         <text x="408" y="150" text-anchor="middle" fill="#94a3b8">Different market = separate thread</text>
 
         <line x1="541" y1="60" x2="605" y2="60" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow1)"/>
@@ -312,7 +312,7 @@
     <div class="grid-2">
       <div class="box good">
         <div class="box-title">Why Our Solution Wins</div>
-        <code>LimitOrderBook</code> stays 100% single-threaded &amp; lock-free. No <code>synchronized</code> bugs, strict arrival order, and distinct GPU markets still scale in parallel across CPU cores.
+        <code>LimitOrderBook</code> stays 100% single-threaded &amp; lock-free. No <code>synchronized</code> bugs, strict arrival order, and distinct electricity markets still scale in parallel across CPU cores.
       </div>
       <div class="box neutral">
         <div class="box-title">Alternatives Not Chosen</div>
@@ -411,7 +411,7 @@
       <span class="badge">Choice: Sliding Ring Buffer + Timed Auto-Resume</span>
     </div>
     <p class="why">
-      <strong>Problem:</strong> A fat-finger order or flash crash sweeps the book and spikes GPU prices +30% in 2 seconds.
+      <strong>Problem:</strong> A fat-finger order or flash crash sweeps the book and spikes electricity prices +30% in 2 seconds.
       We need to pause matching automatically before chaos cascades.
     </p>
 
@@ -484,7 +484,7 @@
   </section>
 
   <footer>
-    Peronella Spot GPU Exchange · See <code>docs/tasks/007-phase1-matching-service.md</code> when ready to proceed.
+    Peronella Intraday Electricity Exchange · See <code>docs/tasks/007-phase1-matching-service.md</code> when ready to proceed.
   </footer>
 </div>
 </body>

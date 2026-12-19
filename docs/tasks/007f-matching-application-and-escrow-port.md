@@ -11,7 +11,7 @@
 - **Unit/Integration Tests:** `MatchingApplicationServiceTest.java` (stubbed DB failure rollback/WAL-reload test + startup replay test)
 
 ## 2. Plain-English Explanation & Concepts Taught
-- **Single-Writer Partitioning:** Every request for `H100-80G-US-EAST-1HR` runs sequentially on that market's dedicated worker thread, while other GPU markets execute concurrently on separate threads.
+- **Single-Writer Partitioning:** Every request for `PWR-BASE-ERCOT-1H` runs sequentially on that market's dedicated worker thread, while other electricity markets execute concurrently on separate threads.
 - **Memory-DB Consistency:** If `LimitOrderBook` mutates in memory and the Postgres `WAL + Outbox` transaction throws an exception, `MatchingApplicationService` reloads that market's `LimitOrderBook` directly from `wal_entries` so RAM and DB never diverge.
 - **Startup WAL Replay:** On `ApplicationReadyEvent`, `MatchingApplicationService` replays all `wal_entries` in `market_seq` order through fresh `LimitOrderBook` instances **without** emitting duplicate `outbox_events`.
 

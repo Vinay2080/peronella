@@ -14,8 +14,8 @@ import java.util.UUID;
  *
  * @param applied false only when CancelOrder did not find a resting order; true otherwise
  * @param status deterministic order status (for example FILLED, PARTIALLY_FILLED, CANCELED)
- * @param filledQuantity total GPU-hours matched during this order (or previously filled before cancel)
- * @param remainingQuantity unfilled GPU-hours resting, rejected, or cancelled
+ * @param filledQuantity total MWh matched during this order (or previously filled before cancel)
+ * @param remainingQuantity unfilled MWh resting, rejected, or cancelled
  * @param events immutable list of TradeExecutedV1 and OrderBookDeltaV1 events in emission order
  * @param releasedHoldIds escrow hold IDs of resting BID orders evicted by cancel or STP maker-cancel
  */

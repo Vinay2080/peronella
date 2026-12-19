@@ -1,12 +1,12 @@
 # Business & Trading Terminologies
 
-Plain-English reference for how **Peronella** works as a spot GPU compute exchange ([`docs/product-spec.md`](../product-spec.md)).
+Plain-English reference for how **Peronella** works as an intraday electricity exchange ([`docs/product-spec.md`](../product-spec.md)).
 
 ---
 
 ## 1. The Business Model (Double Auction, Not eBay)
 
-- **Spot GPU Compute Exchange:** Cloud/cluster providers sell idle GPU hours (e.g., `H100-80G-US-EAST-1HR`), and AI teams buy them.
+- **Intraday Electricity Exchange:** Generators (solar/wind/gas plants) sell idle megawatt-hours (`MWh`, e.g., `PWR-BASE-ERCOT-1H`), and utilities, factories, or data centers buy them.
 - **Continuous Double Auction:** Both sides submit prices at any time (no countdown timer). Whenever `buyerMaxPrice >= sellerMinPrice`, a trade executes immediately. Otherwise, unmatched limit orders wait in the order book.
 
 ---
@@ -56,7 +56,7 @@ Think of the choice as **Money (`LIMIT`) vs. Time (`MARKET`)**:
 
 ## 5. Money, Escrow & Settlement (Phases 1–2)
 
-- **Escrow Hold (`holdId`):** Cash reservation locked for a **Buyer (`BID`)** in `settlement-ledger-service` before the order enters the matching loop so the buyer cannot spend the same cash twice. Sellers (`ASK`) offer compute capacity, not cash, so their `OrderNode.holdId()` is `null`.
+- **Escrow Hold (`holdId`):** Cash reservation locked for a **Buyer (`BID`)** in `settlement-ledger-service` before the order enters the matching loop so the buyer cannot spend the same cash twice. Sellers (`ASK`) offer power generation capacity (`MWh`), not cash, so their `OrderNode.holdId()` is `null`.
 - **Partial Fill vs. Fulfill:**
   - `PARTIALLY_FILLED` — part of the order traded; `remainingQuantity > 0` waits (if `LIMIT`) or cancels.
   - `FILLED` — `remainingQuantity == 0`; `OrderNode` detaches from the queue and leaves the order index.

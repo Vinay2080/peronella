@@ -1,12 +1,19 @@
-# Peronella Product Specification — Spot GPU Compute Exchange & Settlement Engine
+# Peronella Product Specification — Intraday Electricity Exchange & Settlement Engine
 
 > **North Star:** Every future branch, service, event contract, and test suite in `peronella` must align strictly with this specification. Build **one phase / one service at a time** — never invent off-spec services or skip invariant/concurrency tests.
 
 ## 1. Project Vision
 
-Peronella is a production-grade, hybrid **Microservices + Event-Driven** continuous double-auction exchange for spot GPU-hour compute contracts (e.g., `H100-80G-US-EAST-1HR`). Cloud/cluster providers list idle GPU-hour capacity as asks, and AI teams submit limit or market orders to buy compute capacity.
+Peronella is a production-grade, hybrid **Microservices + Event-Driven** continuous double-auction exchange for intraday wholesale electricity contracts (e.g., `PWR-BASE-ERCOT-1H`, denominated in whole megawatt-hours `MWh`). Generators (solar, wind, gas, and battery operators) list idle generation capacity as asks, and buyers (utilities, factories, and data centers) submit limit or market orders to buy power capacity.
 
 The architecture cleanly separates **synchronous control-plane decisions** (order admission, escrow reservation, cancellation, and market-data reads) from **asynchronous event-driven settlement and fan-out** over Apache Kafka (KRaft).
+
+### 1.1 Intentional Simplifications (Concept Scope)
+
+Peronella is a **reference / concept architecture** focused on distributed-systems correctness, deterministic matching, double-entry accounting, and CQRS read models — not a regulated wholesale grid operator covering every settlement rule. By design:
+- **Fungible Contract Symbols:** Each `marketSymbol` (e.g., `PWR-BASE-ERCOT-1H`) assumes physically identical megawatt-hours (`MWh`) delivered inside the same grid zone and load profile. Transmission congestion, nodal pricing (LMP), reactive power, and grid imbalance penalties are intentionally abstracted out of the matching engine (see [`docs/backlog.md`](./backlog.md), `BL-001`).
+- **Price-Time CLOB, Not Custom PPAs:** Orders match strictly on `price` and `time` within one `marketSymbol`. Bilateral Power Purchase Agreements (PPAs), green-origin certificates (RECs), and generation-source filters (e.g., *"solar only"*) are out of scope because filtering inside `LimitOrderBook` breaks FIFO invariants and fragments liquidity; buyers discover prices from the live L2 order book and trade via `LIMIT` or `MARKET` orders.
+- **Physical Dispatch & Grid Operations:** Metering, telemetry, real-time ramp rates, imbalance settlement fines, and tax/invoicing are outside Phases 1–4.
 
 ---
 
@@ -14,9 +21,9 @@ The architecture cleanly separates **synchronous control-plane decisions** (orde
 
 | Term | Definition |
 | --- | --- |
-| **Market Symbol** | Canonical tradable compute contract identifier, e.g., `H100-80G-US-EAST-1HR` (`<GPU>-<VRAM>-<REGION>-<DURATION>`). |
+| **Market Symbol** | Canonical tradable electricity contract identifier, e.g., `PWR-BASE-ERCOT-1H` (`PWR-<LOAD_PROFILE>-<GRID_ZONE>-<DURATION>`). |
 | **Minor Unit (`long`)** | Fixed-point integer representation of currency/prices (e.g., tenths of a cent or cents). Floating-point types (`float`/`double`) are forbidden for money and prices. |
-| **Limit Order** | Order to buy or sell a quantity of GPU-hours at a specified price or better; unfulfilled remainder rests on the book. |
+| **Limit Order** | Order to buy or sell a quantity of megawatt-hours (`MWh`) at a specified price or better; unfulfilled remainder rests on the book. |
 | **Market Order** | Aggressive order matched immediately against best available resting liquidity across price levels (never rests on the book if liquidity is exhausted). |
 | **Price-Time Priority** | Matching rule sorting bids descending / asks ascending by price, then strictly FIFO by arrival sequence at the same price level. |
 | **Self-Trade Prevention (STP)** | Matching rule preventing an account's incoming order from filling against its own resting order on the opposite side. |

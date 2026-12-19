@@ -36,7 +36,7 @@ public final class OrderNode {
      * @param holdId locked buyer cash ID for BID orders (null for ASK sellers)
      * @param side BID (buyer) or ASK (seller)
      * @param priceMicros limit price in micro-dollars ($1.00 = 1_000_000; must be > 0)
-     * @param originalQuantity starting order size in GPU-hours (must be > 0)
+     * @param originalQuantity starting order size in MWh (must be > 0)
      */
     public OrderNode(
             UUID orderId,
