@@ -1,7 +1,7 @@
 package db.peronella.contracts.event;
 
 /**
- * Canonical Kafka topic names and event-type discriminators for the Spot GPU Compute Exchange.
+ * Canonical Kafka topic names and event-type discriminators for the Intraday Electricity Exchange.
  *
  * <p>Topics are partitioned by {@code marketSymbol} so per-market deltas and trades preserve strict
  * causal order across producers and consumers.

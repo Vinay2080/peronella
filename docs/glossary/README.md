@@ -7,7 +7,7 @@ Every term includes plain English, why it exists, and where it lives in the code
 
 | File | What Is Inside | When to Open |
 | --- | --- | --- |
-| [`business-and-trading.md`](./business-and-trading.md) | Spot GPU exchange model, Buyer (`BID`) vs. Seller (`ASK`), `LIMIT` vs. `MARKET`, `Maker` vs. `Taker`, Priority, STP, Escrow, Circuit Breaker | When domain rules or order-matching behavior feel fuzzy |
+| [`business-and-trading.md`](./business-and-trading.md) | Intraday electricity exchange model, Buyer (`BID`) vs. Seller (`ASK`), `LIMIT` vs. `MARKET`, `Maker` vs. `Taker`, Priority, STP, Escrow, Circuit Breaker | When domain rules or order-matching behavior feel fuzzy |
 | [`technical-and-architecture.md`](./technical-and-architecture.md) | Intrusive doubly-linked list, `TreeMap` + `HashMap`, Fixed-point `long`, Single-writer, WAL, Transactional Outbox, CQRS, Hexagonal, `V1` events | When code structure, performance, or concurrency logic feels fuzzy |
 
 ## 2-Minute Revision Checklist (Phase 1 Core)

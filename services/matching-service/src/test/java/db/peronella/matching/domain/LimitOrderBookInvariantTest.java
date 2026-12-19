@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 
 class LimitOrderBookInvariantTest {
 
-    private static final String MARKET = "H100-80G-US-EAST-1HR";
+    private static final String MARKET = "PWR-BASE-ERCOT-1H";
     private static final Instant T0 = Instant.parse("2026-12-16T00:00:00Z");
 
     @Test

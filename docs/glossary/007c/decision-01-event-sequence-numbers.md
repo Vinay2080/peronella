@@ -7,20 +7,20 @@
 
 ## 1. The Problem in Everyday Terms (No Kafka Jargon)
 
-Imagine running a **GPU rental counter** with **two separate output trays**:
+Imagine running a **power dispatch counter** with **two separate output trays**:
 
-1. Seller A drops off **5 GPUs @ $2**.
-2. Seller B drops off **5 GPUs @ $3**.
-3. **One buyer (`Customer #3`)** walks up and says: **"Buy 8 GPUs!"**
+1. Generator A lists **5 MWh @ $2**.
+2. Generator B lists **5 MWh @ $3**.
+3. **One buyer (`Customer #3`)** walks up and says: **"Buy 8 MWh!"**
 
 That **single customer request** causes **4 separate actions**, producing **4 paper slips** dropped into **2 different trays**:
 
 - **Money Tray (`TradeExecutedV1`, for settlement accounting):**
-  - *"Buyer bought 5 GPUs from Seller A @ $2"*
-  - *"Buyer bought 3 GPUs from Seller B @ $3"*
+  - *"Buyer bought 5 MWh from Generator A @ $2"*
+  - *"Buyer bought 3 MWh from Generator B @ $3"*
 - **TV Board Tray (`OrderBookDeltaV1`, for the public live "what's left for sale" screen):**
-  - *"$2 shelf now has 0 GPUs left"*
-  - *"$3 shelf now has 2 GPUs left"*
+  - *"$2 shelf now has 0 MWh left"*
+  - *"$3 shelf now has 2 MWh left"*
 
 *(Kafka is simply the durable conveyor belt carrying slips from the counter to the accountant and the TV Board worker while the counter keeps serving the next customer.)*
 

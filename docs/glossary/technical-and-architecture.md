@@ -26,7 +26,7 @@ Plain-English reference for the data structures, concurrency rules, and Spring/J
 ## 2. Concurrency & Consistency (`application/` & `adapter/`)
 
 - **Single-Writer Partitioning (`MarketPartitionExecutor`):**
-  - Each `marketSymbol` (e.g., `H100-80G-US-EAST-1HR`) runs on **one dedicated thread**.
+  - Each `marketSymbol` (e.g., `PWR-BASE-ERCOT-1H`) runs on **one dedicated thread**.
   - Orders and cancels for that market run strictly one-by-one — preventing cancel-vs-fill races without internal locks, while different markets run in parallel.
 - **Write-Ahead Log (`wal_entries`):**
   - Append-only Postgres table storing every deterministic command (`PlaceOrder`, `CancelOrder`, `market_seq`, `occurred_at`).

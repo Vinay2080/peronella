@@ -18,7 +18,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
- * In-memory price-time priority Limit Order Book for a single GPU market symbol.
+ * In-memory price-time priority Limit Order Book for a single electricity market symbol.
  *
  * <p>Uses descending bids and ascending asks {@link TreeMap}s for O(log P) best-price lookup,
  * paired with intrusive FIFO {@link PriceLevelQueue}s and a {@link HashMap} order index for O(1)
@@ -39,7 +39,7 @@ public final class LimitOrderBook {
     /**
      * Creates an empty order book for one tradable market symbol.
      *
-     * @param marketSymbol canonical contract symbol (for example, {@code H100-80G-US-EAST-1HR})
+     * @param marketSymbol canonical contract symbol (for example, {@code PWR-BASE-ERCOT-1H})
      */
     public LimitOrderBook(String marketSymbol) {
         Objects.requireNonNull(marketSymbol, "marketSymbol must not be null");

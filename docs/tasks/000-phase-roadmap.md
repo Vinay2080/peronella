@@ -1,4 +1,4 @@
-# Master Phase Roadmap — Peronella Spot GPU Compute Exchange
+# Master Phase Roadmap — Peronella Intraday Electricity Exchange
 
 > **Source of Truth:** [`docs/product-spec.md`](../product-spec.md) · **Workflow Rules:** [`docs/tasks/README.md`](./README.md) · **Post-Phase-4 Backlog:** [`docs/backlog.md`](../backlog.md)
 > Build strictly **one phase and one sub-phase at a time**. Future phases stay high-level until the active phase is signed off.
