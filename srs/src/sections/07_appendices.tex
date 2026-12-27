@@ -1,0 +1,82 @@
+\section{Appendices}
+\label{sec:appendices}
+
+\subsection{Appendix A: Domain \& Technical Glossary}
+\label{sec:appendix_glossary}
+\begin{description}[leftmargin=2.2cm, style=nextline]
+    \item[\texttt{Market Symbol}] Canonical tradable intraday electricity contract identifier formatted as \texttt{PWR-\allowbreak <LOAD\_PROFILE>-\allowbreak <GRID\_ZONE>-\allowbreak <DURATION>} (e.g., \texttt{PWR-BASE-ERCOT-1H}), denominated in whole \texttt{MWh}.
+    \item[\texttt{Micro-Dollar}] Fixed-point signed 64-bit integer monetary unit (\texttt{long}) where $\$1.00 = 1{,}000{,}000$ micros ($10^{-6}$ USD).
+    \item[\texttt{Maker / Taker}] Timing roles: a \textbf{Maker} placed an earlier resting \texttt{LIMIT} order in a \texttt{PriceLevelQueue}; a \textbf{Taker} submits an aggressive order that matches immediately at the Maker's price.
+    \item[\texttt{Crossed Book}] Forbidden state where $\text{bestBid} \ge \text{bestAsk}$; matching always exhausts crossing levels before resting.
+    \item[\texttt{Escrow Hold (\texttt{holdId})}] Synchronous pre-trade cash reservation in \texttt{settlement-ledger-service} required for \texttt{BID} orders; \texttt{ASK} orders represent generation capacity and carry \texttt{holdId == null}.
+    \item[\texttt{Write-Ahead Log (WAL)}] Command-sourced append-only PostgreSQL log (\texttt{wal\_entries}) keyed uniquely by \texttt{(market\_symbol, market\_seq)} for deterministic crash recovery.
+    \item[\texttt{Transactional Outbox}] \texttt{outbox\_events} table persisted in the same DB transaction as \texttt{wal\_entries} and polled asynchronously via \texttt{FOR UPDATE SKIP LOCKED}.
+    \item[\texttt{Self-Trade Prevention}] Matching guard (\texttt{StpMode}) blocking an \texttt{accountId} from filling against its own resting order on the opposing side.
+\end{description}
+
+\subsection{Appendix B: Architecture Decision Records (ADRs) Index}
+\label{sec:appendix_adrs}
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabularx}{\textwidth}{>{\ttfamily\scriptsize}l l l X}
+        \toprule
+        \textbf{ADR ID} & \textbf{Date} & \textbf{Status} & \textbf{Locked Architectural Decision} \\
+        \midrule
+        ADR-001 & 2026-12-06 & Accepted & Gradle multi-project monorepo + strict Database-per-Service isolation \\
+        ADR-002 & 2026-12-06 & Accepted & Five-layer testing strategy (Unit, Slice, Postgres Testcontainers, ArchUnit, E2E) \\
+        ADR-003 & 2026-12-06 & Accepted & \texttt{build-logic/} convention plugins, \texttt{libs.versions.toml}, ErrorProne/NullAway/SpotBugs \\
+        ADR-004 & 2026-12-07 & Accepted & Apache Kafka KRaft infrastructure, micro-dollar \texttt{long} math, immutable event records \\
+        ADR-005 & 2026-12-08 & Accepted & Hexagonal \texttt{matching-service}, single-writer executor, WAL + outbox, ring-buffer CB \\
+        ADR-006 & 2026-12-19 & Accepted & Domain pivot to Intraday Wholesale Electricity (\texttt{PWR-BASE-ERCOT-1H}, \texttt{MWh}) \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Accepted Architecture Decision Records in \texttt{docs/decisions/}.}
+    \label{tab:adr_index}
+\end{table}
+
+\subsection{Appendix C: Open Design Clarifications \& Post-Phase-4 Backlog}
+\label{sec:appendix_backlog}
+Code-grounded red-team review (\texttt{the-fool}) surfaced two active design details requiring explicit lock-in during \texttt{007f}/Phase~2, plus nine intentionally deferred items tracked in \texttt{docs/backlog.md}:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Active Clarification --- \texttt{MARKET BID} Pre-Trade Escrow Hold Sizing:} Because \texttt{MatchCommand.PlaceOrder} enforces \texttt{priceMicros == 0} for \texttt{MARKET} orders while \texttt{BID} requires \texttt{holdId != null}, \texttt{007f} and Phase~2 must specify how \texttt{EscrowPort.reserveHold} prices a \texttt{MARKET BID} (e.g., caller-supplied \texttt{maxNotionalMicros} or worst-case book sweep collar) and reconciles/releases unused hold balance after partial or price-improved execution.
+    \item \textbf{Active Clarification --- Partial-Fill Cancel Escrow Release:} When a resting \texttt{LIMIT BID} partially fills and is later canceled (or evicted via \texttt{CANCEL\_MAKER}), \texttt{settlement-ledger-service} must release only the \textit{unconsumed} portion of \texttt{holdId} rather than already-settled trade notional.
+\end{enumerate}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabularx}{\textwidth}{>{\ttfamily\scriptsize}l l X}
+        \toprule
+        \textbf{Backlog ID} & \textbf{Topic} & \textbf{Deferred Scope Rationale (\texttt{docs/backlog.md})} \\
+        \midrule
+        BL-001 & Delivery Slots \& Gate Closure & Calendar-stamped symbols + cutoff cancellation layered via control-plane catalog. \\
+        BL-002 & Atomic Cancel/Replace & Application wrapper chaining \texttt{CancelOrder} + \texttt{PlaceOrder} on single-writer thread. \\
+        BL-003 & Nodal Pricing \& Imbalance & LMP congestion and metering penalties layered downstream of ledger. \\
+        BL-004 & Seller \texttt{ASK} Collateral & Capacity reservation port prior to admitting \texttt{ASK} orders. \\
+        BL-005 & Cancel Ownership Auth & Caller \texttt{accountId == order.accountId} check once auth is added. \\
+        BL-006 & Tick, Lot \& Size Caps & Market-specific tick increments and fat-finger MWh bounds. \\
+        BL-007 & FOK / IOC / GTD Orders & \texttt{TimeInForce} modes and scheduled expiry commands. \\
+        BL-008 & Fees, Hours \& Collar & Maker/taker fee legs in ledger, market hours, and \texttt{MARKET} collar. \\
+        BL-009 & Multi-Account STP & Beneficial-owner \texttt{tradingGroupId} mapping for cross-account STP. \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Post-Phase-4 Deferred Backlog Registry (\texttt{BL-001}--\texttt{BL-009}).}
+    \label{tab:backlog}
+\end{table}
+
+\subsection{Appendix D: Revision History}
+\label{sec:appendix_revision}
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabularx}{\textwidth}{l l l X}
+        \toprule
+        \textbf{Version} & \textbf{Date} & \textbf{Author} & \textbf{Summary of Changes} \\
+        \midrule
+        1.0.0 & 2026-12-24 & Peronella Platform Engineering & Initial ISO/IEC/IEEE 29148:2018 code-grounded SRS covering Phase~0 (\statusImpl{}), Phase~1 \texttt{007a--c} (\statusImpl{}) \& \texttt{007d--h} (\statusSpec{}), Phases~2--4 (\statusPlan{P2--P4}), native TikZ diagrams, and RTM. \\
+        \bottomrule
+    \end{tabularx}
+    \caption{SRS Document Revision History.}
+    \label{tab:revision_history}
+\end{table}

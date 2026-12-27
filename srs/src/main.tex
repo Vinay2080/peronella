@@ -1,0 +1,256 @@
+%! Author = Peronella Platform Engineering
+%! Date = 2026-12-24
+
+\documentclass[11pt,a4paper]{article}
+
+% Core Packages
+\usepackage{amsmath,amssymb}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{geometry}
+\geometry{a4paper, margin=0.95in, top=1.05in, bottom=1.05in}
+
+% Typography, Tables & Styling
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{parskip}
+\usepackage{listings}
+\sloppy
+\emergencystretch=4em
+
+% Harmonious Color Palette
+\definecolor{srsPrimary}{RGB}{31, 97, 141}      % Deep Slate Blue
+\definecolor{srsSecondary}{RGB}{30, 132, 73}    % Forest Emerald
+\definecolor{srsAccent}{RGB}{108, 52, 131}      % Royal Plum
+\definecolor{srsWarning}{RGB}{211, 84, 0}       % Burnt Amber
+\definecolor{srsDanger}{RGB}{169, 50, 38}       % Crimson
+\definecolor{srsDark}{RGB}{33, 47, 61}          % Charcoal Slate
+\definecolor{srsLight}{RGB}{244, 246, 248}      % Soft Panel Gray
+\definecolor{srsBorder}{RGB}{189, 195, 199}     % Border Silver
+
+% Hyperlinks Configuration
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=srsPrimary,
+    citecolor=srsAccent,
+    urlcolor=srsPrimary,
+    pdftitle={Software Requirements Specification - Peronella Intraday Electricity Exchange},
+    pdfauthor={Peronella Platform Engineering},
+    pdfsubject={ISO/IEC/IEEE 29148:2018 Standards-Compliant SRS},
+    pdfkeywords={Peronella, Microservices, Event-Driven, Limit Order Book, Kafka KRaft, Double-Entry Ledger, CQRS, Java 25, Spring Boot 4.2, SRS}
+}
+
+% TikZ Vector Graphics Libraries
+\usepackage{tikz}
+\usetikzlibrary{
+    shapes.geometric,
+    shapes.misc,
+    arrows.meta,
+    positioning,
+    fit,
+    backgrounds,
+    calc,
+    shadows,
+    matrix
+}
+
+% Shared TikZ Component Styles
+\tikzset{
+    srsBox/.style={
+        rectangle, rounded corners=3pt,
+        draw=srsDark, line width=0.8pt,
+        fill=white, text=srsDark,
+        align=center, font=\small\sffamily,
+        inner sep=6pt, drop shadow={opacity=0.12, shadow xshift=1pt, shadow yshift=-1pt}
+    },
+    srsProcess/.style={
+        rectangle, rounded corners=4pt,
+        draw=srsPrimary, line width=1pt,
+        fill=srsPrimary!10, text=srsDark,
+        align=center, font=\small\sffamily,
+        inner sep=6pt
+    },
+    srsPlanned/.style={
+        rectangle, rounded corners=4pt, dashed,
+        draw=srsAccent, line width=1pt,
+        fill=srsAccent!7, text=srsDark,
+        align=center, font=\small\sffamily,
+        inner sep=6pt
+    },
+    srsDecision/.style={
+        diamond, aspect=2.1,
+        draw=srsWarning, line width=1pt,
+        fill=srsWarning!12, text=srsDark,
+        align=center, font=\footnotesize\sffamily,
+        inner sep=3pt
+    },
+    srsDataStore/.style={
+        cylinder, shape border rotate=90, aspect=0.22,
+        draw=srsSecondary, line width=1pt,
+        fill=srsSecondary!10, text=srsDark,
+        align=center, font=\small\sffamily,
+        inner sep=5pt
+    },
+    srsBroker/.style={
+        rectangle, rounded corners=4pt,
+        draw=srsWarning, line width=1pt,
+        fill=srsWarning!10, text=srsDark,
+        align=center, font=\small\sffamily,
+        inner sep=6pt
+    },
+    srsActor/.style={
+        rectangle, rounded corners=8pt,
+        draw=srsDark, line width=1pt,
+        fill=srsLight, text=srsDark,
+        align=center, font=\footnotesize\bfseries\sffamily,
+        inner sep=6pt
+    },
+    srsArrow/.style={
+        -{Stealth[scale=1.0]}, line width=0.95pt, draw=srsDark
+    },
+    srsArrowAsync/.style={
+        -{Stealth[scale=1.0]}, dashed, line width=0.95pt, draw=srsWarning
+    },
+    srsArrowReturn/.style={
+        -{Stealth[scale=1.0]}, dashed, line width=0.85pt, draw=srsPrimary!80
+    },
+    srsArrowDashed/.style={
+        -{Stealth[scale=1.0]}, dashed, line width=0.9pt, draw=srsDark!70
+    }
+}
+
+% Listings Configuration for SQL / JSON / Java Signatures
+\lstset{
+    basicstyle=\ttfamily\footnotesize,
+    backgroundcolor=\color{srsLight},
+    frame=single,
+    rulecolor=\color{srsBorder},
+    breaklines=true,
+    columns=flexible,
+    keepspaces=true,
+    aboveskip=6pt,
+    belowskip=6pt
+}
+
+% Status Badge Macros
+\newcommand{\statusImpl}{\textcolor{srsSecondary}{\textbf{[IMPLEMENTED]}}}
+\newcommand{\statusSpec}{\textcolor{srsPrimary}{\textbf{[PHASE~1 SPEC]}}}
+\newcommand{\statusPlan}[1]{\textcolor{srsAccent}{\textbf{[PLANNED~#1]}}}
+\newcommand{\statusDefer}[1]{\textcolor{srsWarning}{\textbf{[DEFERRED~#1]}}}
+
+% Requirement Header Macro
+\newcommand{\reqitem}[2]{%
+    \subsubsection{\texttt{[#1]} #2}%
+    \label{req:#1}%
+}
+
+% Header and Footer Styling
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\textsl{Software Requirements Specification (SRS)}}
+\fancyhead[R]{\small\sffamily\textsl{Peronella Intraday Electricity Exchange}}
+\fancyfoot[L]{\footnotesize\sffamily ISO/IEC/IEEE 29148:2018 \& IEEE Std 830-1998}
+\fancyfoot[R]{\small\sffamily Page \thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% Section Title Formatting
+\titleformat{\section}
+    {\normalfont\Large\bfseries\sffamily\color{srsDark}}
+    {\thesection}{1em}{}
+\titleformat{\subsection}
+    {\normalfont\large\bfseries\sffamily\color{srsPrimary}}
+    {\thesubsection}{1em}{}
+\titleformat{\subsubsection}
+    {\normalfont\normalsize\bfseries\sffamily\color{srsDark}}
+    {\thesubsubsection}{1em}{}
+
+% Document Metadata
+\title{
+    \vspace{-1.2cm}
+    \begin{tikzpicture}
+        \node[circle, draw=srsPrimary, line width=1.6pt, fill=srsPrimary!12, inner sep=9pt] {
+            \color{srsPrimary}\huge\bfseries\sffamily P
+        };
+    \end{tikzpicture}
+    \par\vspace{0.4cm}
+    {\Huge\bfseries\sffamily\color{srsDark} Software Requirements Specification}\\[8pt]
+    {\Large\sffamily\color{srsPrimary} Peronella --- Intraday Electricity Exchange \& Settlement Engine}\\[10pt]
+    {\large\sffamily\color{srsAccent} ISO/IEC/IEEE 29148:2018 \& IEEE Std 830-1998 Standard}
+}
+
+\author{
+    \textbf{Peronella Platform Architecture \& Engineering}\\
+    \texttt{db.peronella}\\
+    \small Hybrid Microservices \& Event-Driven Financial Exchange Platform
+}
+
+\date{\textbf{Version 1.0.0} --- \today}
+
+\begin{document}
+
+% Title Page
+\maketitle
+\thispagestyle{empty}
+
+\begin{abstract}
+\noindent This document establishes the authoritative, code-grounded Software Requirements Specification (SRS) for the \textbf{Peronella Intraday Electricity Exchange \& Settlement Engine} (\texttt{db.peronella}), conforming to \textbf{ISO/IEC/IEEE 29148:2018} and \textbf{IEEE Std 830-1998}. Peronella is a hybrid synchronous/event-driven continuous double-auction exchange for wholesale intraday electricity contracts (canonical symbol format \texttt{PWR-\allowbreak <LOAD\_PROFILE>-\allowbreak <GRID\_ZONE>-\allowbreak <DURATION>}, denominated in whole megawatt-hours \texttt{MWh} and fixed-point micro-dollars).
+
+The specification defines end-to-end functional, interface, non-functional, and verification requirements across six core architectural modules: (1) Shared Immutable Contracts Library (\texttt{libs/platform-contracts}), (2) Edge API Gateway (\texttt{services/api-gateway}), (3) Reference Baseline Service (\texttt{services/sample-service}), (4) Hexagonal Matching Engine (\texttt{services/matching-service}), (5) Double-Entry Settlement Ledger (\texttt{services/\allowbreak settlement-ledger-service}), and (6) CQRS Market Data \& Live Streaming Service (\texttt{services/\allowbreak market-data-service}), together with platform-wide Gradle/ArchUnit static quality gates, observability, chaos verification, and \texttt{k6} load benchmarking.
+
+To preserve strict engineering truth, every requirement is explicitly tagged with its verified implementation status: \statusImpl{} for modules verified directly in the repository baseline (Phase~0 and Phase~1 Sub-Phases \texttt{007a}--\texttt{007c}), \statusSpec{} for active Phase~1 remaining work (\texttt{007d}--\texttt{007h}), \statusPlan{P2/P3/P4} for upcoming phases, and \statusDefer{BL-*} for post-Phase~4 backlog items. All structural, algorithmic, behavioral, and deployment models are rendered in native vector TikZ diagrams and traced to implementation packages, ADRs, and automated test suites in the Requirements Traceability Matrix.
+\end{abstract}
+
+\vfill
+\noindent\rule{\textwidth}{0.4pt}\\
+\textbf{Document Classification}: Normative Engineering Specification / Platform Baseline\\
+\textbf{Standard Conformance}: ISO/IEC/IEEE 29148:2018, IEEE Std 830-1998, RFC 2119, RFC 7807\\
+\textbf{Runtime Stack}: Java 25 (LTS, Virtual Threads), Spring Boot 4.2.0, Spring Cloud 2026.0.0\\
+\textbf{Infrastructure}: PostgreSQL 18 (DB-per-Service), Apache Kafka 4.2.0 (KRaft), OpenTelemetry LGTM
+\newpage
+
+% Table of Contents
+\tableofcontents
+\newpage
+
+% Lists of Figures and Tables
+\listoffigures
+\listoftables
+\newpage
+
+% Document Sections
+\input{sections/01_introduction}
+\newpage
+
+\input{sections/02_overall_description}
+\newpage
+
+\input{sections/03_system_features}
+\newpage
+
+\input{sections/04_external_interfaces}
+\newpage
+
+\input{sections/05_nonfunctional_requirements}
+\newpage
+
+\input{sections/06_traceability_matrix}
+\newpage
+
+\input{sections/07_appendices}
+\newpage
+
+% Bibliography
+\bibliography{main}
+\bibliographystyle{plain}
+
+\end{document}

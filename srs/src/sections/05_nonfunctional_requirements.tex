@@ -1,0 +1,95 @@
+\section{Non-Functional Requirements}
+\label{sec:nonfunctional_requirements}
+
+Every non-functional requirement below avoids subjective adjectives and states measurable, verifiable constraints grounded in \texttt{build-logic/}, \texttt{compose.yaml}, \texttt{ArchitectureTest}, and \texttt{docs/product-spec.md}.
+
+\subsection{Performance and Capacity Requirements}
+\label{sec:nfr_perf}
+
+\reqitem{REQ-NFR-PERF-001}{Algorithmic Time Complexity of Matching Core \statusImpl{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} \texttt{LimitOrderBook} \textbf{SHALL} execute best-price level lookup in $O(\log P)$ time (where $P$ is the number of active price levels) and \texttt{PriceLevelQueue} append, head decrement, and \texttt{orderIndex} cancellation in $O(1)$ time without linear queue scans.
+    \item \textbf{Verification:} Inspection \& Unit Tests (\texttt{PriceLevelQueueTest}, \texttt{LimitOrderBookTest}).
+\end{itemize}
+
+\reqitem{REQ-NFR-PERF-002}{Zero Hot-Path Heap Growth in Ring Buffers \statusSpec{} / \statusPlan{P3}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} \texttt{VolatilityCircuitBreaker} (\texttt{007d}) and \texttt{market-data-service} 1m/5m candle trackers (Phase~3) \textbf{SHALL} use fixed-capacity circular arrays with $O(1)$ insertion and zero unbounded collection growth regardless of cumulative trade count.
+    \item \textbf{Verification:} Unit Test (wrap-around capacity assertions).
+\end{itemize}
+
+\reqitem{REQ-NFR-PERF-003}{Reproducible k6 Contention and Latency Baseline \statusPlan{P4}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} In Phase~4, the platform \textbf{SHALL} execute reproducible \texttt{k6} contention and throughput benchmarks across \texttt{api-gateway}, \texttt{matching-service}, \texttt{settlement-ledger-service}, and \texttt{market-data-service}, publishing measured p50/p95/p99 latencies and throughput (orders/sec) in \texttt{README.md}.
+    \item \textbf{Verification:} Phase~4 \texttt{k6} Load Test Execution.
+\end{itemize}
+
+\subsection{Reliability, Durability, and Fault Tolerance}
+\label{sec:nfr_rel}
+
+\reqitem{REQ-NFR-REL-001}{Zero Arithmetic Overflow or Floating-Point Drift \statusImpl{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} All domain quantities, queue totals, and notional values \textbf{SHALL} use checked 64-bit integer operations (\texttt{Math.addExact}, \texttt{Math.subtractExact}, \texttt{Math.multiplyExact}, and pre-admission \texttt{priceMicros > Long.MAX\_VALUE / quantity} rejection) so overflow throws \texttt{Arithmetic\allowbreak Exception} / \texttt{IllegalArgument\allowbreak Exception} before mutating state.
+    \item \textbf{Verification:} Unit Test (\texttt{LimitOrderBookInvariantTest}, \texttt{PriceLevelQueueTest}).
+\end{itemize}
+
+\reqitem{REQ-NFR-REL-002}{Deterministic WAL Replay and Zero Phantom Liquidity \statusSpec{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} \texttt{matching-service} \textbf{SHALL} commit \texttt{wal\_entries} and \texttt{outbox\_events} atomically before returning HTTP success, reload the market from \texttt{wal\_entries} on DB commit failure, and restore byte-for-byte identical \texttt{LimitOrderBook.snapshot()} state after process crash without generating duplicate \texttt{outbox\_events}.
+    \item \textbf{Verification:} Integration Test (\texttt{WalCrashRecoveryIntegrationTest}, \texttt{007h}).
+\end{itemize}
+
+\reqitem{REQ-NFR-REL-003}{Deadlock-Free and Idempotent Financial Settlement \statusPlan{P2}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} \texttt{settlement-ledger-service} \textbf{SHALL} sustain 200 concurrent virtual-thread bidirectional settlements ($A \leftrightarrow B$) with zero PostgreSQL deadlocks, guarantee exact single-application under 5x duplicate \texttt{TradeExecutedV1} delivery, and isolate poison pills to \texttt{exchange.\allowbreak trades.\allowbreak v1.\allowbreak DLT}.
+    \item \textbf{Verification:} Phase~2 Testcontainers Concurrency \& Chaos Tests.
+\end{itemize}
+
+\subsection{Security and Input Safety}
+\label{sec:nfr_sec}
+
+\reqitem{REQ-NFR-SEC-001}{Edge Header-Injection Prevention and Input Validation \statusImpl{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} Every HTTP edge and service filter \textbf{SHALL} sanitize \texttt{X-Correlation-Id} against \texttt{\^{}[A-Za-z0-9.\_:-]\{1,128\}\$}; every \texttt{@RestController} \texttt{@RequestBody} parameter \textbf{SHALL} carry \texttt{@Valid} or \texttt{@Validated} (enforced by ArchUnit); unhandled exceptions \textbf{SHALL NOT} expose SQL, stack traces, or internal class names.
+    \item \textbf{Verification:} Test (\texttt{TracingHeadersTest}, \texttt{ArchitectureTest}, \texttt{GlobalExceptionHandlerTest}).
+\end{itemize}
+
+\reqitem{REQ-NFR-SEC-002}{Static Security, Secret, and CVE CI Gates \statusImpl{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} Every build and CI pipeline (\texttt{.github/workflows/ci.yml}) \textbf{SHALL} execute SpotBugs (\texttt{Effort.MAX}) with FindSecBugs \texttt{1.14.0}, Gitleaks secret scanning across full Git history, and Trivy filesystem scanning failing on fixable \texttt{HIGH}/\texttt{CRITICAL} CVEs.
+    \item \textbf{Verification:} CI Workflow (\texttt{ci.yml}) \& Gradle \texttt{check}.
+\end{itemize}
+
+\subsection{Maintainability and Architectural Integrity}
+\label{sec:nfr_mnt}
+
+\reqitem{REQ-NFR-MNT-001}{Hexagonal \& Vertical-Slice ArchUnit Invariants \statusImpl{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} In hexagonal services (\texttt{matching-service}, \texttt{settlement-ledger-service}), \texttt{domain/} \textbf{SHALL} have zero dependencies on \texttt{application/}, \texttt{adapter/}, Spring, JPA, Servlet, Jackson, or Swagger; \texttt{application/} \textbf{SHALL} have zero dependencies on \texttt{adapter/}, JPA, or Spring Web; across all services, controllers \textbf{SHALL NOT} accept/return \texttt{@Entity} types or carry OpenAPI annotations, and all packages \textbf{SHALL} declare \texttt{@NullMarked} enforced by NullAway \texttt{error()}.
+    \item \textbf{Verification:} Test (\texttt{ArchitectureTest} in every module) \& Gradle \texttt{compileJava}.
+\end{itemize}
+
+\reqitem{REQ-NFR-MNT-002}{Strict Formatting and Schema Migration Immutability \statusImpl{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} All Java sources \textbf{SHALL} conform to Spotless \texttt{palantirJavaFormat}; already-applied Flyway migrations (\texttt{V*\_\_*.sql}) \textbf{SHALL NEVER} be edited or deleted once merged.
+    \item \textbf{Verification:} Gradle \texttt{spotlessCheck} \& Flyway validation (\texttt{ddl-auto: validate}).
+\end{itemize}
+
+\subsection{Observability and Portability}
+\label{sec:nfr_obs}
+
+\reqitem{REQ-NFR-OBS-001}{End-to-End Traceability and Health Probes \statusImpl{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} Every microservice \textbf{SHALL} expose Actuator liveness/readiness probes (\texttt{/actuator/\allowbreak health/liveness}, \texttt{/actuator/health/readiness}), Prometheus metrics (\texttt{/actuator/prometheus}), structured ECS console logs with MDC \texttt{correlationId} and \texttt{traceId}, and OTLP trace export.
+    \item \textbf{Verification:} Integration Test (\texttt{HealthIntegrationTest}, \texttt{ApiGatewayRoutingTest}, \texttt{Matching\allowbreak IntegrationTest}).
+\end{itemize}
+
+\reqitem{REQ-NFR-PRT-001}{Containerized Real-Database Verification Parity \statusImpl{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} All persistence, migration, and broker integration tests \textbf{SHALL} execute against containerized \texttt{postgres:18-trixie} and \texttt{apache/kafka:4.2.0} via Testcontainers without H2 or in-memory DB substitutes, with JVM timezone forced to \texttt{UTC}.
+    \item \textbf{Verification:} Gradle \texttt{build-logic} (\texttt{systemProperty("user.timezone", "UTC")}) \& \texttt{Base\allowbreak IntegrationTest}.
+\end{itemize}
+
+Figure~\ref{fig:deployment_diagram} illustrates the local runtime, container infrastructure, and observability topology.
+
+\input{diagrams/deployment_diagram}

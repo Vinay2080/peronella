@@ -1,0 +1,59 @@
+\begin{figure}[htbp]
+\centering
+\resizebox{0.94\textwidth}{!}{%
+\begin{tikzpicture}
+    % Left Frame: Order Lifecycle
+    \node[srsBox, fill=srsLight, minimum width=8.4cm, minimum height=6.5cm] (ordbox) at (-4.3, 0) {};
+    \node[anchor=north west, font=\sffamily\bfseries\small, text=srsDark] at ([xshift=8pt, yshift=-6pt]ordbox.north west)
+        {Order Status State Machine (\texttt{OrderStatus})};
+
+    \node[srsProcess] (new) at (-4.3, 2.05) {\scriptsize \texttt{PlaceOrder} Command};
+    \node[srsBox, fill=srsSecondary!12, draw=srsSecondary] (acc) at (-6.85, 0.45) {\scriptsize \texttt{ACCEPTED}\\[-2pt]\tiny (Resting)};
+    \node[srsBox, fill=srsWarning!12, draw=srsWarning] (part) at (-4.3, 0.45) {\scriptsize \texttt{PARTIALLY\_FILLED}\\[-2pt]\tiny (Resting if LIMIT)};
+    \node[srsBox, fill=srsDanger!10, draw=srsDanger] (rej) at (-1.55, 0.45) {\scriptsize \texttt{REJECTED\_*}\\[-2pt]\tiny (\texttt{STP}/\texttt{NO\_LIQ}/\texttt{HALTED})};
+
+    \node[srsBox, fill=srsBorder!25] (can) at (-6.85, -1.65) {\scriptsize \texttt{CANCELED}\\[-2pt]\tiny (Release \texttt{holdId})};
+    \node[srsBox, fill=srsSecondary!20, draw=srsSecondary] (fill) at (-4.3, -1.65) {\scriptsize \texttt{FILLED}\\[-2pt]\tiny (Terminal)};
+
+    % Top transitions
+    \draw[srsArrow] (new.south west) -- (acc.north);
+    \draw[srsArrow] (new.south) -- (part.north);
+    \draw[srsArrow] (new.south east) -- (rej.north);
+    % Direct PlaceOrder -> FILLED curving cleanly outside REJECTED_*
+    \draw[srsArrow] (new.east) -| ([xshift=0.35cm]rej.east) |- (fill.east);
+
+    % Non-crossing K_{2,2} transitions between Resting and Terminal states
+    \draw[srsArrow] (acc.south) -- node[left, font=\tiny\sffamily] {Cancel / STP} (can.north);
+    \draw[srsArrow] (part.south) -- node[right, font=\tiny\sffamily] {Final Fill} (fill.north);
+    \draw[srsArrow] (part.south west) -- (can.north east);
+    % ACCEPTED -> FILLED routed cleanly below CANCELED (zero crossing)
+    \draw[srsArrow] (acc.west) -- ++(-0.55, 0) |- ([yshift=-0.45cm]can.south) -| (fill.south);
+
+    % Right Frame: Circuit Breaker
+    \node[srsBox, fill=srsLight, minimum width=7.0cm, minimum height=6.5cm] (cbbox) at (3.85, 0) {};
+    \node[anchor=north west, font=\sffamily\bfseries\small, text=srsDark] at ([xshift=8pt, yshift=-6pt]cbbox.north west)
+        {Circuit Breaker (\statusSpec{} \texttt{007d})};
+
+    \node[srsProcess, minimum width=4.2cm] (open) at (3.85, 1.45) {
+        \textbf{\texttt{OPEN\_MATCHING}}\\
+        \scriptsize Circular Ring Buffer\\
+        \scriptsize Records \texttt{(priceMicros, occurredAt)}
+    };
+
+    \node[srsBox, fill=srsDanger!12, draw=srsDanger, minimum width=4.4cm] (halt) at (3.85, -1.65) {
+        \textbf{\texttt{HALTED}}\\
+        \scriptsize Rejects with \texttt{REJECTED\_MARKET\_HALTED}\\
+        \scriptsize Emits \texttt{MarketHaltedV1}
+    };
+
+    \draw[srsArrow] ([xshift=-0.85cm]open.south) to[bend right=25]
+        node[left, fill=srsLight, inner sep=2pt, font=\scriptsize\sffamily, align=right] {Window swing\\$>$ threshold bps}
+        ([xshift=-0.85cm]halt.north);
+    \draw[srsArrowAsync] ([xshift=0.85cm]halt.north) to[bend right=25]
+        node[right, fill=srsLight, inner sep=2pt, font=\scriptsize\sffamily, align=left] {\texttt{occurredAt >= haltedUntil}\\(Clears stale buffer)}
+        ([xshift=0.85cm]open.south);
+\end{tikzpicture}%
+}
+\caption{Deterministic \texttt{OrderStatus} lifecycle (\statusImpl{}) and sliding-window \texttt{VolatilityCircuitBreaker} state machine (\statusSpec{}).}
+\label{fig:state_order_circuit_lifecycle}
+\end{figure}

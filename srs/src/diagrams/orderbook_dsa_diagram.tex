@@ -1,0 +1,65 @@
+\begin{figure}[htbp]
+\centering
+\resizebox{0.94\textwidth}{!}{%
+\begin{tikzpicture}
+    % Outer LimitOrderBook Frame
+    \node[srsBox, fill=srsLight, minimum width=16.3cm, minimum height=7.6cm] (lobframe) at (0.65,0) {};
+    \node[anchor=north west, font=\sffamily\bfseries, text=srsDark] at ([xshift=10pt, yshift=-7pt]lobframe.north west)
+        {\texttt{LimitOrderBook("PWR-BASE-ERCOT-1H")} \quad (\statusImpl{} Pure Java \texttt{domain/})};
+
+    % Left Column: Bids and Asks TreeMaps
+    \node[srsProcess, minimum width=4.3cm, minimum height=1.65cm] (bids) at (-4.6, 1.55) {
+        \textbf{bids: TreeMap} (Desc)\\
+        \scriptsize Best Bid = \texttt{bids.firstKey()}\\
+        \scriptsize Lookup: $O(\log P)$
+    };
+
+    \node[srsProcess, minimum width=4.3cm, minimum height=1.65cm] (asks) at (-4.6, -1.35) {
+        \textbf{asks: TreeMap} (Asc)\\
+        \scriptsize Best Ask = \texttt{asks.firstKey()}\\
+        \scriptsize Lookup: $O(\log P)$
+    };
+
+    % Invariant badge cleanly between bids.south and asks.north
+    \node[font=\scriptsize\sffamily\bfseries, text=srsDark, fill=white, draw=srsBorder, rounded corners=2pt, inner sep=3pt] (inv) at (-4.6, 0.1)
+        {Invariant: \texttt{bestBid < bestAsk}};
+    \draw[srsArrowDashed] (bids.south) -- (inv.north);
+    \draw[srsArrowDashed] (inv.south) -- (asks.north);
+
+    % Right Top: Bid PriceLevelQueue summary
+    \node[srsBox, fill=white, draw=srsPrimary, minimum width=9.6cm, minimum height=1.4cm] (bidq) at (3.3, 1.55) {
+        \textbf{\texttt{PriceLevelQueue}} (Bids at best bid price)\\
+        \scriptsize Same $O(1)$ FIFO doubly-linked \texttt{OrderNode} list (\texttt{holdId != null})
+    };
+    \draw[srsArrow] (bids.east) -- node[above, font=\tiny\sffamily] {level} (bidq.west);
+
+    % Right Middle: Detailed Ask PriceLevelQueue
+    \node[srsBox, minimum width=9.6cm, minimum height=2.55cm] (plq) at (3.3, -0.75) {};
+    \node[anchor=north west, font=\sffamily\bfseries\footnotesize, text=srsPrimary] at ([xshift=6pt, yshift=-4pt]plq.north west)
+        {\texttt{PriceLevelQueue(priceMicros = 70\_000\_000)} --- $O(1)$ FIFO};
+
+    \node[srsBox, fill=srsSecondary!10, draw=srsSecondary, minimum width=2.0cm, font=\scriptsize\ttfamily] (n1) at (0.8, -1.05)
+        {OrderNode 1\\qty: 5 MWh\\(head)};
+    \node[srsBox, fill=srsSecondary!10, draw=srsSecondary, minimum width=2.0cm, font=\scriptsize\ttfamily] (n2) at (3.3, -1.05)
+        {OrderNode 2\\qty: 10 MWh};
+    \node[srsBox, fill=srsSecondary!10, draw=srsSecondary, minimum width=2.0cm, font=\scriptsize\ttfamily] (n3) at (5.8, -1.05)
+        {OrderNode 3\\qty: 3 MWh\\(tail)};
+
+    % True Bidirectional Doubly-Linked Arrows
+    \draw[{Stealth[scale=0.85]}-{Stealth[scale=0.85]}, line width=0.9pt, draw=srsDark] (n1.east) -- (n2.west);
+    \draw[{Stealth[scale=0.85]}-{Stealth[scale=0.85]}, line width=0.9pt, draw=srsDark] (n2.east) -- (n3.west);
+
+    % Direct connection from asks.east to plq.west
+    \draw[srsArrow] (asks.east) -- (asks.east -| plq.west) node[midway, above, font=\tiny\sffamily] {level};
+
+    % Right Bottom: OrderIndex HashMap pointing straight UP to n2.south (zero title crossing)
+    \node[srsBroker, minimum width=9.6cm, minimum height=1.15cm] (idx) at (3.3, -3.0) {
+        \textbf{\texttt{orderIndex: HashMap<UUID, OrderNode>}}\\
+        \scriptsize Direct pointer lookup for $O(1)$ Cancel (\texttt{queue.remove(node)})
+    };
+    \draw[srsArrowDashed] (idx.north) -- node[midway, fill=srsLight, inner sep=1.5pt, font=\tiny\sffamily] {$O(1)$ direct node ref} (n2.south);
+\end{tikzpicture}%
+}
+\caption{In-memory \texttt{LimitOrderBook} data structures combining $O(\log P)$ \texttt{TreeMap} price levels with $O(1)$ intrusive doubly-linked FIFO queues and \texttt{HashMap} cancel index.}
+\label{fig:orderbook_dsa_diagram}
+\end{figure}

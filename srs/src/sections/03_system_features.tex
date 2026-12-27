@@ -1,0 +1,205 @@
+\section{System Features and Functional Requirements}
+\label{sec:system_features}
+
+This section defines normative functional requirements across all six Peronella subsystems using EARS syntax and RFC~2119 phrasing. Each requirement states its verification status, statement, rationale, inputs/preconditions, outputs/postconditions, priority, and testable acceptance criteria.
+
+% -------------------------------------------------------------------------
+\subsection{Subsystem 1: Shared Platform Contracts (\texttt{libs/platform-contracts})}
+\label{sec:sub_contracts}
+
+\reqitem{REQ-CON-FUN-001}{Immutable Versioned Domain Event Contracts \statusImpl{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} The contracts library \textbf{SHALL} define \texttt{DomainEvent} (\texttt{eventId()}, \texttt{occurredAt()}, \texttt{eventType()}) and immutable Java \texttt{record} implementations \texttt{TradeExecutedV1}, \texttt{OrderBookDeltaV1}, and \texttt{MarketHaltedV1} with compact constructor invariant validation.
+    \item \textbf{Rationale:} Guarantees schema-safe event evolution, consumer idempotency via \texttt{eventId}, and exact micro-dollar arithmetic across services (\texttt{ADR-004}).
+    \item \textbf{Inputs:} Event fields supplied by \texttt{matching-service} (\texttt{LimitOrderBook} or \texttt{VolatilityCircuitBreaker}).
+    \item \textbf{Outputs:} Validated event record or \texttt{NullPointerException} / \texttt{IllegalArgument\allowbreak Exception} / \texttt{Arithmetic\allowbreak Exception} on invariant breach (e.g., \texttt{sequenceNumber < 1}, \texttt{makerAccountId.\allowbreak equals(\allowbreak takerAccountId)}, or \texttt{totalNotionalMicros != Math.multiplyExact(\allowbreak priceMicros, quantity)}).
+    \item \textbf{Priority:} High \quad|\quad \textbf{Verification:} Test (\texttt{ExchangeEventsTest})
+    \item \textbf{Acceptance Criteria:} Given a \texttt{TradeExecutedV1} where \texttt{makerAccountId} equals \texttt{takerAccountId} or \texttt{totalNotionalMicros} overflows/mismatches \texttt{priceMicros * quantity}, When constructed, Then the constructor throws \texttt{IllegalArgumentException} or \texttt{ArithmeticException}.
+\end{itemize}
+
+\reqitem{REQ-CON-FUN-002}{Canonical Topic Constants and L2 Delta Privacy \statusImpl{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} \texttt{ExchangeTopics} \textbf{SHALL} publish canonical topic constants \texttt{exchange.trades.v1}, \texttt{exchange.trades.v1.DLT}, \texttt{exchange.orderbook-deltas.v1}, and \texttt{exchange.market-events.v1}, and \texttt{OrderBookDeltaV1} \textbf{SHALL} emit aggregated price-level quantities (\texttt{newTotalQuantityAtLevel >= 0}) without exposing private \texttt{orderId} or \texttt{accountId} metadata.
+    \item \textbf{Priority:} High \quad|\quad \textbf{Verification:} Inspection \& Test (\texttt{ExchangeEventsTest})
+    \item \textbf{Acceptance Criteria:} Given \texttt{OrderBookDeltaV1}, When serialized to JSON, Then no private order or account identifiers appear and \texttt{newTotalQuantityAtLevel == 0} represents level removal.
+\end{itemize}
+
+\reqitem{REQ-CON-FUN-003}{RFC 7807 ProblemDetail Helpers and Safe Correlation Sanitization \statusImpl{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} \texttt{ProblemDetails} \textbf{SHALL} produce RFC~7807 \texttt{ProblemDetail} payloads carrying UTC \texttt{timestamp}, optional non-blank \texttt{correlationId}, and field-level \texttt{errors}; \texttt{TracingHeaders.\allowbreak resolveCorrelationId} \textbf{SHALL} accept only values matching \texttt{\^{}[A-Za-z0-9.\_:-]\{1,128\}\$} and generate a fresh UUID otherwise.
+    \item \textbf{Rationale:} Prevents HTTP response splitting (CWE-113) and log forging across edge and service boundaries.
+    \item \textbf{Priority:} High \quad|\quad \textbf{Verification:} Test (\texttt{ProblemDetailsTest}, \texttt{TracingHeadersTest})
+    \item \textbf{Acceptance Criteria:} Given an incoming \texttt{X-Correlation-Id} containing CR/LF characters or exceeding 128 characters, When \texttt{resolveCorrelationId} is invoked, Then a valid random UUID string is returned instead of the untrusted value.
+\end{itemize}
+
+\reqitem{REQ-CON-FUN-004}{Pure Contracts Boundary Enforcement \statusImpl{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} \texttt{libs/platform-contracts} \textbf{SHALL NOT} contain JPA \texttt{@Entity} classes, Spring Data repositories, \texttt{@Service}, \texttt{@Repository}, or web controllers.
+    \item \textbf{Priority:} High \quad|\quad \textbf{Verification:} Test (\texttt{PlatformContractsArchitectureTest})
+    \item \textbf{Acceptance Criteria:} Given all classes in \texttt{db.peronella.contracts}, When ArchUnit runs, Then zero dependencies on \texttt{jakarta.persistence..}, \texttt{org.springframework.data..}, or \texttt{org.springframework.web.bind.annotation..} exist.
+\end{itemize}
+
+% -------------------------------------------------------------------------
+\subsection{Subsystem 2: Edge API Gateway (\texttt{services/api-gateway})}
+\label{sec:sub_gateway}
+
+\reqitem{REQ-GWY-FUN-001}{Edge Correlation Sanitization and MDC Binding \statusImpl{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} While handling any HTTP request, \texttt{CorrelationIdFilter} (at \texttt{Ordered.HIGHEST\_PRECEDENCE}) \textbf{SHALL} inspect incoming \texttt{X-Correlation-Id} headers, reject missing, duplicate, or unsafe values via \texttt{TracingHeaders.\allowbreak resolveCorrelationId}, bind \texttt{correlationId} to SLF4J MDC, forward the single sanitized header downstream, echo it on the HTTP response, and remove it in a \texttt{finally} block.
+    \item \textbf{Priority:} High \quad|\quad \textbf{Verification:} Test (\texttt{CorrelationIdFilterTest})
+    \item \textbf{Acceptance Criteria:} Given a request with two conflicting \texttt{X-Correlation-Id} headers or an unsafe newline payload, When processed by \texttt{CorrelationIdFilter}, Then exactly one newly generated UUID header is forwarded downstream and echoed to the caller, and MDC is empty after completion.
+\end{itemize}
+
+\reqitem{REQ-GWY-FUN-002}{Versioned HTTP Route Forwarding \statusImpl{} / \statusSpec{} / \statusPlan{P3}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} \texttt{api-gateway} (\texttt{:8080}) \textbf{SHALL} route \texttt{/api/v1/sample/**} to \texttt{sample-service:8081} \statusImpl{}, \texttt{/api/v1/orders/**} to \texttt{matching-service:8082} \statusSpec{}, and \texttt{/api/v1/markets/**} to \texttt{market-data-service:8084} \statusPlan{P3}, propagating \texttt{X-Correlation-Id} and W3C \texttt{traceparent}.
+    \item \textbf{Priority:} High \quad|\quad \textbf{Verification:} Test (\texttt{ApiGatewayRoutingTest})
+    \item \textbf{Acceptance Criteria:} Given a valid request to \texttt{/api/v1/sample/health} (and \texttt{/api/v1/orders/**} in \texttt{007g}), When routed through \texttt{api-gateway}, Then the downstream stub receives the exact path, sanitized \texttt{X-Correlation-Id}, and \texttt{traceparent}.
+\end{itemize}
+
+% -------------------------------------------------------------------------
+\subsection{Subsystem 3: Reference Baseline Service (\texttt{services/sample-service})}
+\label{sec:sub_sample}
+
+\reqitem{REQ-SMP-FUN-001}{Vertical-Slice Baseline, OpenAPI Contract Separation, and RFC 7807 Handler \statusImpl{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} \texttt{sample-service} (\texttt{:8081}, \texttt{sample\_db}) \textbf{SHALL} serve as the verified Vertical-Slice template: separating Swagger annotations into \texttt{*Api} interfaces (\texttt{HealthApi}), enforcing global \texttt{ProblemDetail} and \texttt{X-Correlation-Id} OpenAPI schemas in \texttt{OpenApiConfig}, and translating Spring MVC/validation/unhandled exceptions centrally in \texttt{GlobalExceptionHandler} without leaking internal stack details.
+    \item \textbf{Priority:} Medium \quad|\quad \textbf{Verification:} Test (\texttt{HealthControllerTest}, \texttt{GlobalExceptionHandlerTest}, \texttt{HealthIntegrationTest})
+    \item \textbf{Acceptance Criteria:} Given an unhandled runtime exception or malformed JSON body, When handled by \texttt{GlobalExceptionHandler}, Then a JSON \texttt{application/problem+json} response with \texttt{timestamp} and \texttt{correlationId} is returned with zero SQL or class-name leakage.
+\end{itemize}
+
+% -------------------------------------------------------------------------
+\subsection{Subsystem 4: Hexagonal Matching Engine (\texttt{services/matching-service})}
+\label{sec:sub_matching}
+
+\reqitem{REQ-MCH-FUN-001}{Price-Time Priority Limit Order Book and Intrusive FIFO Queues \statusImpl{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} \texttt{LimitOrderBook} \textbf{SHALL} maintain descending \texttt{bids} and ascending \texttt{asks} in \texttt{TreeMap<Long, PriceLevelQueue>} ($O(\log P)$ best-price lookup), intrusive doubly-linked \texttt{OrderNode} lists inside \texttt{PriceLevelQueue} ($O(1)$ append, decrementHead, remove), and a \texttt{HashMap<UUID, OrderNode>} \texttt{orderIndex} ($O(1)$ cancellation), guaranteeing \texttt{bestBid < bestAsk} after every command.
+    \item \textbf{Inputs:} \texttt{MatchCommand.PlaceOrder} or \texttt{MatchCommand.CancelOrder} with strictly monotonic \texttt{marketSeq > lastMarketSeq}.
+    \item \textbf{Outputs:} Immutable \texttt{MatchOutcome} containing \texttt{applied}, \texttt{OrderStatus}, \texttt{filledQuantity}, \texttt{remainingQuantity}, ordered \texttt{DomainEvent} list, and \texttt{releasedHoldIds}.
+    \item \textbf{Priority:} High \quad|\quad \textbf{Verification:} Test (\texttt{PriceLevelQueueTest}, \texttt{LimitOrderBookTest}, \texttt{LimitOrderBook\allowbreak InvariantTest})
+    \item \textbf{Acceptance Criteria:} Given resting asks at $\$70$ (two FIFO orders: 5~MWh then 10~MWh) and $\$75$, When a buyer submits \texttt{BID LIMIT \$80} for 8~MWh, Then 5~MWh fills against the first $\$70$ maker and 3~MWh fills against the second $\$70$ maker at $\$70$ (maker price), leaving 7~MWh on the second maker and \texttt{bestBid < bestAsk}.
+\end{itemize}
+
+Figure~\ref{fig:orderbook_dsa_diagram} illustrates the exact memory layout of \texttt{LimitOrderBook}, \texttt{PriceLevelQueue}, and \texttt{orderIndex}.
+
+\input{diagrams/orderbook_dsa_diagram}
+
+\reqitem{REQ-MCH-FUN-002}{Self-Trade Prevention (STP) Modes \statusImpl{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} When an incoming taker encounters a resting maker with equal \texttt{accountId}, \texttt{LimitOrderBook} \textbf{SHALL} prevent the fill and apply \texttt{StpMode}: \texttt{CANCEL\_TAKER} (halt incoming order, preserve maker), \texttt{CANCEL\_MAKER} (evict maker, collect \texttt{maker.holdId()} into \texttt{releasedHoldIds}, emit \texttt{OrderBookDeltaV1}, continue sweeping), or \texttt{CANCEL\_BOTH} (evict maker and halt incoming taker).
+    \item \textbf{Priority:} High \quad|\quad \textbf{Verification:} Test (\texttt{LimitOrderBookTest})
+    \item \textbf{Acceptance Criteria:} Given a resting \texttt{BID} maker from account $A$, When account $A$ submits a crossing \texttt{ASK} with \texttt{CANCEL\_MAKER}, Then zero \texttt{TradeExecutedV1} events occur, the maker's \texttt{holdId} appears in \texttt{releasedHoldIds}, and matching continues against subsequent makers.
+\end{itemize}
+
+\reqitem{REQ-MCH-FUN-003}{Deterministic Market-vs-Limit and Cancel Semantics \statusImpl{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} \texttt{LIMIT} orders with unfilled quantity \textbf{SHALL} rest on the book (\texttt{ACCEPTED} or \texttt{PARTIALLY\_FILLED}); \texttt{MARKET} orders (\texttt{priceMicros == 0}) \textbf{SHALL NOT} rest and \textbf{SHALL} return \texttt{REJECTED\_NO\_LIQUIDITY} if zero quantity fills; \texttt{CancelOrder} targeting a non-resting order \textbf{SHALL} return \texttt{MatchOutcome.notApplied()} (\texttt{applied == false}) without mutating \texttt{lastMarketSeq}.
+    \item \textbf{Priority:} High \quad|\quad \textbf{Verification:} Test (\texttt{LimitOrderBookTest})
+    \item \textbf{Acceptance Criteria:} Given an empty opposing book, When a \texttt{MARKET} order is processed, Then \texttt{status == REJECTED\_NO\_LIQUIDITY}, \texttt{openOrderCount()} is unchanged, and zero resting orders are added.
+\end{itemize}
+
+\reqitem{REQ-MCH-FUN-004}{Sliding-Window Volatility Circuit Breaker \statusSpec{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} \texttt{VolatilityCircuitBreaker} (\texttt{007d}) \textbf{SHALL} track trade observations \texttt{(priceMicros, occurredAt)} in a bounded pre-allocated circular ring buffer per \texttt{marketSymbol}; when $((P_{\max} - P_{\min}) \times 10{,}000) / P_{\min}$ inside $[t - W, t]$ exceeds the configured basis-point threshold, the market \textbf{SHALL} transition to \texttt{HALTED} until \texttt{haltedUntil}, emit \texttt{MarketHaltedV1}, reject incoming orders with \texttt{REJECTED\_MARKET\_HALTED}, and auto-resume at \texttt{occurredAt >= haltedUntil} while purging stale pre-halt ring-buffer entries.
+    \item \textbf{Priority:} High \quad|\quad \textbf{Verification:} Test (\texttt{VolatilityCircuitBreakerTest})
+    \item \textbf{Acceptance Criteria:} Given a 15\% (\texttt{1500}~bps) threshold and 60s window, When trades at $\$100$ and $\$116$ execute within 60s, Then \texttt{MarketHaltedV1} is emitted, subsequent orders fail with \texttt{REJECTED\_MARKET\_HALTED} until \texttt{haltedUntil}, and the first post-resume command clears pre-halt samples.
+\end{itemize}
+
+Figure~\ref{fig:state_order_circuit_lifecycle} shows the combined \texttt{OrderStatus} and \texttt{VolatilityCircuitBreaker} state transitions.
+
+\input{diagrams/state_order_circuit_lifecycle}
+
+\reqitem{REQ-MCH-FUN-005}{Single-Writer Partitioned Execution and Transactional WAL + Outbox \statusSpec{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} \texttt{MarketPartitionExecutor} (\texttt{007f}) \textbf{SHALL} serialize all commands for a given \texttt{marketSymbol} on one dedicated writer thread while allowing distinct markets to run in parallel; \texttt{MatchingApplicationService} \textbf{SHALL} persist \texttt{wal\_entries} (unique on \texttt{(market\_symbol, market\_seq)}) and \texttt{outbox\_events} (with \texttt{correlation\_id} and \texttt{traceparent}) in a single \texttt{@Transactional} commit (\texttt{007e}) before replying to HTTP callers, and \textbf{SHALL} reload the market's \texttt{LimitOrderBook} from \texttt{wal\_entries} if the DB commit fails.
+    \item \textbf{Priority:} High \quad|\quad \textbf{Verification:} Test (\texttt{PostgresWalAndOutboxAdapterTest}, \texttt{MatchingApplication\allowbreak ServiceTest})
+    \item \textbf{Acceptance Criteria:} Given a simulated database write failure after in-memory matching, When the transaction rolls back, Then the market's \texttt{LimitOrderBook} reloads from PostgreSQL \texttt{wal\_entries} so zero phantom liquidity remains in RAM.
+\end{itemize}
+
+\reqitem{REQ-MCH-FUN-006}{Deterministic Startup WAL Replay Without Duplicate Outbox Events \statusSpec{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} On \texttt{ApplicationReadyEvent} (and crash recovery), \texttt{MatchingApplicationService} \textbf{SHALL} replay all persisted \texttt{wal\_entries} ordered by \texttt{market\_seq ASC} into fresh \texttt{LimitOrderBook} instances, rebuild the \texttt{orderId -> marketSymbol} index, and \textbf{SHALL NOT} append duplicate rows to \texttt{outbox\_events}.
+    \item \textbf{Priority:} High \quad|\quad \textbf{Verification:} Test (\texttt{WalCrashRecoveryIntegrationTest}, \texttt{007h})
+    \item \textbf{Acceptance Criteria:} Given resting orders, partial sweeps, STP evictions, and cancels persisted in \texttt{matching\_db}, When the service restarts cleanly from empty RAM, Then \texttt{LimitOrderBook.snapshot()} matches pre-crash state identically and \texttt{outbox\_events} row count is unchanged.
+\end{itemize}
+
+\reqitem{REQ-MCH-FUN-007}{Pre-Trade Buyer Escrow Hold and Rejection Release via \texttt{EscrowPort} \statusSpec{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} Before admitting a \texttt{BID} order to \texttt{LimitOrderBook}, \texttt{MatchingApplicationService} \textbf{SHALL} reserve buyer funds via \texttt{EscrowPort.reserveHold}; if an admitted \texttt{BID} order is canceled or evicted via \texttt{REJECTED\_STP}, \texttt{REJECTED\_NO\_LIQUIDITY}, \texttt{REJECTED\_MARKET\_HALTED}, or \texttt{CANCEL\_MAKER}, the service \textbf{SHALL} invoke \texttt{EscrowPort.releaseHold} for each identifier in \texttt{MatchOutcome.releasedHoldIds} (and the order's own hold on full rejection).
+    \item \textbf{Note (Open Design Clarification --- \texttt{MARKET BID} Hold Sizing):} In \texttt{MatchCommand.PlaceOrder}, \texttt{MARKET} orders enforce \texttt{priceMicros == 0} while \texttt{BID} orders still require \texttt{holdId != null}. Phase~1 \texttt{007f} / Phase~2 escrow wiring \textbf{SHALL} define explicit pre-trade hold sizing for \texttt{MARKET BID} (e.g., caller-supplied \texttt{maxNotionalMicros} or worst-case sweep collar) and release unconsumed hold remainder on completion.
+    \item \textbf{Priority:} High \quad|\quad \textbf{Verification:} Test (\texttt{MatchingApplicationServiceTest})
+    \item \textbf{Acceptance Criteria:} Given a \texttt{BID LIMIT} order rejected by \texttt{CANCEL\_TAKER} STP or market halt, When processing finishes, Then \texttt{EscrowPort.releaseHold} is called once for that order's \texttt{holdId}.
+\end{itemize}
+
+\reqitem{REQ-MCH-FUN-008}{Thin Order HTTP Endpoints (\texttt{OrderApi} / \texttt{OrderController}) \statusSpec{}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} \texttt{OrderController} (\texttt{007g}) \textbf{SHALL} expose \texttt{POST /api/v1/orders}, \texttt{DELETE /api/v1/orders/\allowbreak \{orderId\}}, and \texttt{GET /api/v1/orders/\{orderId\}} delegated via an OpenAPI-annotated \texttt{OrderApi} interface, returning \texttt{400} \texttt{ProblemDetail} on invalid DTOs, \texttt{404} on unknown \texttt{orderId}, \texttt{409} on canceling already-filled/canceled orders, and \texttt{503}/\texttt{409} on halted markets.
+    \item \textbf{Priority:} High \quad|\quad \textbf{Verification:} Test (\texttt{OrderControllerTest}, \texttt{MatchingIntegrationTest})
+    \item \textbf{Acceptance Criteria:} Given 100+ virtual threads concurrently racing \texttt{DELETE} and aggressive fill orders against the same resting \texttt{orderId}, When all threads complete (\texttt{007h}), Then every caller receives a deterministic HTTP \texttt{200} or \texttt{409} with zero HTTP \texttt{500}s and zero \texttt{market\_seq} gaps in \texttt{wal\_entries}.
+\end{itemize}
+
+% -------------------------------------------------------------------------
+\subsection{Subsystem 5: Outbox Relay \& Settlement Ledger (\texttt{services/settlement-ledger-service})}
+\label{sec:sub_ledger}
+
+\reqitem{REQ-LED-FUN-001}{FOR UPDATE SKIP LOCKED Transactional Outbox Relay \statusPlan{P2}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} The Phase~2 outbox relay in \texttt{matching-service} \textbf{SHALL} poll \texttt{outbox\_events WHERE status = 'PENDING'} using PostgreSQL \texttt{FOR UPDATE SKIP LOCKED}, publish records to Kafka keyed by \texttt{marketSymbol} with \texttt{X-Correlation-Id} and W3C \texttt{traceparent} headers, and mark rows \texttt{SENT} atomically after broker acknowledgment.
+    \item \textbf{Priority:} High \quad|\quad \textbf{Verification:} Test (Phase~2 Testcontainers Kafka + Postgres)
+    \item \textbf{Acceptance Criteria:} Given multiple concurrent relay pollers and 50 pending outbox rows, When polled, Then every event is published in \texttt{marketSymbol} partition order with correlation headers and no two pollers claim the same row.
+\end{itemize}
+
+Figure~\ref{fig:sequence_order_settlement} depicts the end-to-end synchronous admission and asynchronous Phase~2 outbox settlement flow.
+
+\input{diagrams/sequence_order_settlement}
+
+\reqitem{REQ-LED-FUN-002}{Immutable Double-Entry Accounting Engine \statusPlan{P2}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} \texttt{settlement-ledger-service} (\texttt{:8083}, \texttt{ledger\_db}) \textbf{SHALL} record every escrow hold, release, and trade settlement as an immutable double-entry journal in \texttt{long} micro-dollars satisfying $\sum \text{debits} = \sum \text{credits}$, prohibiting mutable balance updates without balanced ledger entries.
+    \item \textbf{Priority:} High \quad|\quad \textbf{Verification:} Test (Phase~2 Unit + Postgres Integration)
+    \item \textbf{Acceptance Criteria:} Given any sequence of holds, releases, and partial-fill settlements (including buyer price-improvement releases), When the ledger invariant query executes on \texttt{ledger\_db}, Then $\sum \text{debits} - \sum \text{credits} == 0$ across all journals.
+\end{itemize}
+
+\reqitem{REQ-LED-FUN-003}{Canonical Account Lock Ordering (Deadlock Freedom) \statusPlan{P2}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} Whenever a ledger transaction mutates multiple accounts (e.g., buyer escrow account and seller cash account), \texttt{settlement-ledger-service} \textbf{SHALL} acquire pessimistic database locks in strict ascending \texttt{accountId} order.
+    \item \textbf{Priority:} High \quad|\quad \textbf{Verification:} Test (200-virtual-thread bidirectional $A \leftrightarrow B$ Testcontainers test)
+    \item \textbf{Acceptance Criteria:} Given 200 concurrent virtual threads settling bidirectional trades ($A \to B$ and $B \to A$) simultaneously against PostgreSQL~18, When all transactions complete, Then zero database deadlocks occur and net conserved system balance equals initial funding.
+\end{itemize}
+
+\reqitem{REQ-LED-FUN-004}{Idempotent HTTP Escrow API and Kafka Consumer with DLT Replay \statusPlan{P2}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} \texttt{settlement-ledger-service} \textbf{SHALL} enforce \texttt{Idempotency-Key} deduplication on \texttt{POST /api/v1/ledger/holds} and \texttt{POST /api/v1/ledger/holds/\{holdId\}/release}, enforce event deduplication via a \texttt{processed\_events} table committed in the same local DB transaction as journal writes, and route retry-exhausted poison-pill records to \texttt{exchange.trades.v1.DLT} with an operator replay mechanism.
+    \item \textbf{Priority:} High \quad|\quad \textbf{Verification:} Test (Duplicate 5x delivery test + Poison-pill DLT test)
+    \item \textbf{Acceptance Criteria:} Given the same \texttt{TradeExecutedV1} delivered 5 times, When consumed, Then exactly 1 double-entry journal is persisted; given a malformed poison-pill payload, Then it moves to \texttt{exchange.trades.v1.DLT} without blocking healthy trades.
+\end{itemize}
+
+% -------------------------------------------------------------------------
+\subsection{Subsystem 6: CQRS Market Data \& Live Stream (\texttt{services/market-data-service})}
+\label{sec:sub_marketdata}
+
+\reqitem{REQ-MKT-FUN-001}{Decoupled L2 Depth Projection and Sequence-Gap Snapshot Resync \statusPlan{P3}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} \texttt{market-data-service} (\texttt{:8084}, \texttt{market\_data\_db}) \textbf{SHALL} maintain an in-memory L2 order-book projection per \texttt{marketSymbol} updated from \texttt{exchange.orderbook-deltas.v1}; if an incoming \texttt{OrderBookDeltaV1.sequenceNumber()} does not equal \texttt{expectedSequence}, the service \textbf{SHALL} buffer/halt delta application, fetch an authoritative L2 snapshot from \texttt{matching-service}, and rebase \texttt{expectedSequence} without corrupting depth.
+    \item \textbf{Priority:} High \quad|\quad \textbf{Verification:} Test (Dropped/out-of-order delta Testcontainers test)
+    \item \textbf{Acceptance Criteria:} Given a simulated dropped Kafka delta (sequence jumps from 10 to 12), When detected, Then the service triggers snapshot resync against \texttt{matching-service} and converges to the exact L2 book state.
+\end{itemize}
+
+\reqitem{REQ-MKT-FUN-002}{Bounded Circular Ring Buffers for 1m/5m OHLCV and VWAP \statusPlan{P3}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} \texttt{market-data-service} \textbf{SHALL} compute rolling 1-minute and 5-minute OHLCV candles and Volume-Weighted Average Price (VWAP) from \texttt{TradeExecutedV1} using fixed-capacity circular ring buffers with bounded $O(1)$ memory per bucket regardless of lifetime trade volume.
+    \item \textbf{Priority:} Medium \quad|\quad \textbf{Verification:} Test (Ring-buffer wrap-around \& VWAP unit tests)
+    \item \textbf{Acceptance Criteria:} Given $10{,}000+$ trades spanning multiple ring-buffer wrap-arounds, When queried via \texttt{GET /api/v1/markets/\{symbol\}/candles}, Then OHLCV and fixed-point VWAP match reference calculations and buffer size never exceeds configured capacity.
+\end{itemize}
+
+\reqitem{REQ-MKT-FUN-003}{HTTP Market Snapshots and Gateway-Routed Live SSE Stream \statusPlan{P3}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Statement:} \texttt{market-data-service} \textbf{SHALL} expose \texttt{GET /api/v1/markets/\{symbol\}/orderbook}, \texttt{GET /api/v1/markets/\{symbol\}/candles}, and \texttt{GET /api/v1/markets/\{symbol\}/stream} (Server-Sent Events) routed via \texttt{api-gateway}, propagating \texttt{X-Correlation-Id} and pushing incremental L2, trade, and \texttt{MarketHaltedV1} notices.
+    \item \textbf{Priority:} High \quad|\quad \textbf{Verification:} Test (End-to-end Gateway + Kafka + SSE integration test)
+    \item \textbf{Acceptance Criteria:} Given an active SSE subscriber via \texttt{api-gateway:8080}, When an order matches in \texttt{matching-service}, Then the client receives the corresponding delta/trade event and correlation metadata.
+\end{itemize}
+
+Figure~\ref{fig:data_flow_cqrs_diagram} summarizes the Phase~3 CQRS event-consumption, gap-detection, and analytics pipeline.
+
+\input{diagrams/data_flow_cqrs_diagram}

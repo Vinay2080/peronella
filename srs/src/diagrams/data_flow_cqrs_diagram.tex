@@ -1,0 +1,49 @@
+\begin{figure}[htbp]
+\centering
+\resizebox{0.94\textwidth}{!}{%
+\begin{tikzpicture}
+    % Left: Kafka Topics
+    \node[srsBroker, minimum width=3.9cm] (topics) at (-5.6, 0) {
+        \textbf{Kafka Topics}\\
+        \scriptsize \texttt{exchange.orderbook-deltas.v1}\\
+        \scriptsize \texttt{exchange.trades.v1}\\
+        \scriptsize \texttt{exchange.market-events.v1}
+    };
+
+    % Center: Sequence Gap Detector
+    \node[srsDecision] (gap) at (-0.8, 0) {
+        \texttt{seq == expected?}\\
+        \scriptsize Gap Detector
+    };
+
+    % Right Column: Top = L2 Depth, Middle = Snapshot Resync, Bottom = Ring Buffers
+    % Zero crossings: resync.north -> l2.south is straight vertical!
+    \node[srsPlanned, minimum width=4.4cm] (l2) at (4.9, 2.35) {
+        \textbf{L2 Depth Projection}\\
+        \scriptsize Upsert / Remove Price Level\\
+        \scriptsize Broadcast Live SSE Stream
+    };
+
+    \node[srsBox, fill=srsWarning!10, draw=srsWarning, minimum width=4.4cm] (resync) at (4.9, 0) {
+        \textbf{Snapshot Resync}\\
+        \scriptsize Buffer deltas, fetch snapshot\\
+        \scriptsize from \texttt{matching-service}
+    };
+
+    \node[srsPlanned, minimum width=4.4cm] (ring) at (4.9, -2.35) {
+        \textbf{Rolling OHLCV \& VWAP}\\
+        \scriptsize Fixed Circular Ring Buffers\\
+        \scriptsize 1m \& 5m Bounded Windows
+    };
+
+    % Direct, Non-Crossing Arrows
+    \draw[srsArrowAsync] (topics.east) -- (gap.west);
+    \draw[srsArrow] (gap.north east) -- node[midway, fill=white, inner sep=1.5pt, font=\scriptsize\sffamily] {Yes (in-order)} (l2.west);
+    \draw[srsArrow] (gap.east) -- node[above, font=\scriptsize\sffamily] {No (gap / OOO)} (resync.west);
+    \draw[srsArrow] (gap.south east) -- node[midway, fill=white, inner sep=1.5pt, font=\scriptsize\sffamily] {Trade} (ring.west);
+    \draw[srsArrowDashed] (resync.north) -- node[midway, fill=white, inner sep=1.5pt, font=\scriptsize\sffamily] {Rebase \texttt{sequenceNumber}} (l2.south);
+\end{tikzpicture}%
+}
+\caption{Phase 3 CQRS \texttt{market-data-service} data flow, monotonic \texttt{sequenceNumber} gap detection, and bounded ring-buffer analytics.}
+\label{fig:data_flow_cqrs_diagram}
+\end{figure}
