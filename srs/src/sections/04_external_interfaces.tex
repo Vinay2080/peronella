@@ -1,0 +1,71 @@
+\section{External Interface Requirements}
+\label{sec:external_interfaces}
+
+\subsection{User and Operator Interfaces}
+\label{sec:ui_interfaces}
+Peronella is a headless backend microservices platform exposing programmatic HTTP/JSON, Server-Sent Events (SSE), OpenAPI~3.1 Swagger UI (\texttt{/swagger-ui.html}, \texttt{/v3/api-docs}), Spring Boot Actuator endpoints (\texttt{health}, \texttt{info}, \texttt{metrics}, \texttt{prometheus}, \texttt{flyway}), Kafka UI (\texttt{:8085}), and Grafana OpenTelemetry dashboards (\texttt{:3000}). No custom web frontend is in scope for Phases~1--4.
+
+\subsection{Hardware and Runtime Interfaces}
+\label{sec:hw_interfaces}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{CPU \& Concurrency:} Standard x86\_64 or aarch64 hosts running OpenJDK~25 LTS with \texttt{spring.threads.virtual.enabled=true} across all services.
+    \item \textbf{Memory \& Connection Pooling:} Stateful services configure HikariCP (\texttt{maximum-pool-size: 10} default, \texttt{connection-timeout: 3000} ms) and bounded circular ring buffers for circuit breakers and market-data candles so heap usage stays predictable under load.
+\end{itemize}
+
+\subsection{Software and API Interfaces (HTTP \& Kafka Contracts)}
+\label{sec:sw_interfaces}
+
+\subsubsection{HTTP Control-Plane and Read Endpoints}
+Table~\ref{tab:http_interfaces} catalogs all synchronous HTTP interfaces across implemented and planned phases. All payloads use JSON (\texttt{application/json}), RFC~7807 errors (\texttt{application/problem+json}), and the \texttt{X-Correlation-Id} response header.
+
+\begin{table}[htbp]
+    \centering
+    \scriptsize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\textwidth}{>{\ttfamily\raggedright\arraybackslash}p{4.35cm} >{\ttfamily\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash\tiny}p{2.25cm} >{\raggedright\arraybackslash}X}
+        \toprule
+        \textbf{Method \& Path} & \textbf{Owner} & \textbf{\scriptsize Status} & \textbf{Contract Purpose} \\
+        \midrule
+        GET /api/v1/sample/health & sample-service & \statusImpl{} & Reference liveness response (\texttt{HealthApi}) \\
+        POST /api/v1/orders & matching-service & \statusSpec{} & Submit \texttt{LIMIT}/\texttt{MARKET} \texttt{BID}/\texttt{ASK} order \\
+        DELETE /api/v1/orders/\{id\} & matching-service & \statusSpec{} & Cancel resting order (\texttt{200} or \texttt{409}/\texttt{404}) \\
+        GET /api/v1/orders/\{id\} & matching-service & \statusSpec{} & Query order state via Gateway (\texttt{/api/v1/\allowbreak orders/**}) \\
+        POST /api/v1/ledger/holds & settlement-ledger & \statusPlan{P2} & Idempotent escrow hold (\texttt{Idempotency-\allowbreak Key}) \\
+        POST /api/v1/\allowbreak ledger/holds/\{id\}/release & settlement-ledger & \statusPlan{P2} & Idempotent escrow release \\
+        GET /api/v1/markets/\allowbreak \{sym\}/orderbook & market-data & \statusPlan{P3} & L2 depth snapshot + \texttt{sequenceNumber} \\
+        GET /api/v1/markets/\allowbreak \{sym\}/candles & market-data & \statusPlan{P3} & Rolling 1m / 5m OHLCV \& VWAP \\
+        GET /api/v1/markets/\allowbreak \{sym\}/stream & market-data & \statusPlan{P3} & Live SSE depth, trade, and halt stream \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Peronella Synchronous HTTP Interface Catalog.}
+    \label{tab:http_interfaces}
+\end{table}
+
+\subsubsection{Asynchronous Kafka Event Interfaces}
+Table~\ref{tab:kafka_interfaces} specifies the Kafka~KRaft topics pre-provisioned in \texttt{compose.yaml} (\texttt{3} partitions, replication factor \texttt{1} locally, partitioned by \texttt{marketSymbol}).
+
+\begin{table}[htbp]
+    \centering
+    \scriptsize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\textwidth}{>{\ttfamily\raggedright\arraybackslash}p{4.35cm} >{\ttfamily\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{2.25cm} >{\raggedright\arraybackslash}X}
+        \toprule
+        \textbf{Topic} & \textbf{Record Type} & \textbf{Producer} & \textbf{Consumers \& Key Guarantees} \\
+        \midrule
+        exchange.trades.v1 & TradeExecutedV1 & matching-service & \texttt{settlement-ledger} (idempotent TX), \texttt{market-data} (VWAP/OHLCV). \\
+        exchange.trades.v1.DLT & TradeExecutedV1 & settlement-ledger & Operator replay; receives poison-pill / exhausted-retry records. \\
+        exchange.orderbook-deltas.v1 & OrderBookDeltaV1 & matching-service & \texttt{market-data} (L2 projection + SSE); monotonic \texttt{sequenceNumber}. \\
+        exchange.market-events.v1 & MarketHaltedV1 & matching-service & \texttt{market-data} (halt SSE notice), \texttt{settlement-ledger} (audit). \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Kafka KRaft Event Topic Registry (\texttt{ExchangeTopics}).}
+    \label{tab:kafka_interfaces}
+\end{table}
+
+\subsection{Communications \& Observability Interfaces}
+\label{sec:comm_interfaces}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{HTTP Client Timeouts:} \texttt{api-gateway} configures \texttt{connect-timeout: 2s}, \texttt{read-timeout: 10s}; \texttt{matching-service} configures \texttt{connect-timeout: 2s}, \texttt{read-timeout: 5s}; graceful shutdown wait is \texttt{30s}.
+    \item \textbf{Trace \& Log Context Propagation:} Inbound/outbound HTTP and Kafka headers carry \texttt{X-Correlation-Id} and W3C \texttt{traceparent}/\texttt{tracestate} \cite{w3c_trace_context}, bound to SLF4J MDC (\texttt{correlationId}, \texttt{traceId}) in ECS structured JSON logs (\texttt{LOG\_FORMAT=ecs}).
+    \item \textbf{Telemetry Export:} Services export OTLP traces to \texttt{http://localhost:4318/v1/traces} (with sampling probability \texttt{1.0} in local dev) and expose Prometheus scrapes on \texttt{/actuator/prometheus}.
+\end{itemize}

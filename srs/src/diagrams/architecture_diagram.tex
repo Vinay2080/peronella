@@ -1,0 +1,73 @@
+\begin{figure}[htbp]
+\centering
+\resizebox{0.94\textwidth}{!}{%
+\begin{tikzpicture}
+    % Explicit well-spaced grid coordinates so long text never overlaps adjacent boxes
+    \node[srsBox, minimum width=3.1cm, minimum height=2.45cm] (sample) at (-6.9, 0) {
+        \textbf{sample-service}\\
+        \scriptsize \texttt{:8081} | \texttt{sample\_db}\\
+        \scriptsize Vertical Slice\\
+        \scriptsize \statusImpl{}
+    };
+
+    \node[srsProcess, minimum width=3.9cm, minimum height=2.45cm] (match) at (-2.4, 0) {
+        \textbf{matching-service}\\
+        \scriptsize \texttt{:8082} | \texttt{matching\_db}\\
+        \scriptsize Hexagonal (\texttt{domain/},\\
+        \scriptsize \texttt{application/}, \texttt{adapter/})\\
+        \scriptsize \statusImpl{} (\texttt{007a--c})\\
+        \scriptsize \statusSpec{} (\texttt{007d--h})
+    };
+
+    \node[srsPlanned, minimum width=3.7cm, minimum height=2.45cm] (ledger) at (3.6, 0) {
+        \textbf{settlement-ledger-service}\\
+        \scriptsize \texttt{:8083} | \texttt{ledger\_db}\\
+        \scriptsize Hexagonal Double-Entry\\
+        \scriptsize \statusPlan{P2}
+    };
+
+    \node[srsPlanned, minimum width=3.3cm, minimum height=2.45cm] (mkt) at (8.0, 0) {
+        \textbf{market-data-service}\\
+        \scriptsize \texttt{:8084} | \texttt{market\_data\_db}\\
+        \scriptsize Vertical Slice CQRS\\
+        \scriptsize \statusPlan{P3}
+    };
+
+    % Gateway spanning exact width of all 4 services
+    \node[srsProcess, minimum width=18.2cm, minimum height=1.25cm] (gw) at (0.6, 3.35) {
+        \textbf{services/api-gateway} (\texttt{:8080}) --- Spring Cloud Gateway Web MVC\\
+        \scriptsize \texttt{CorrelationIdFilter} (\texttt{X-Correlation-Id}), W3C \texttt{traceparent}, Virtual Threads
+    };
+
+    % Kafka Bus spanning exact same width
+    \node[srsBroker, minimum width=18.2cm, minimum height=1.25cm] (kafka) at (0.6, -3.15) {
+        \textbf{Apache Kafka 4.2.0 (KRaft)} --- Partition Key: \texttt{marketSymbol} (3 Partitions)\\
+        \scriptsize \texttt{exchange.trades.v1} (.DLT) \quad|\quad \texttt{exchange.orderbook-deltas.v1} \quad|\quad \texttt{exchange.market-events.v1}
+    };
+
+    % Contracts Library Bottom
+    \node[srsBox, minimum width=18.2cm, fill=srsLight] (contracts) at (0.6, -4.95) {
+        \textbf{libs/platform-contracts} (\texttt{db.peronella.contracts}) --- \statusImpl{} Pure Java Immutable Library\\
+        \scriptsize \texttt{TradeExecutedV1}, \texttt{OrderBookDeltaV1}, \texttt{MarketHaltedV1}, \texttt{ExchangeTopics}, \texttt{OrderSide}, \texttt{ProblemDetails}, \texttt{TracingHeaders}
+    };
+
+    % Direct Straight Vertical Routing Arrows (gw.south -> service.north)
+    \draw[srsArrow] (gw.south -| sample.north) -- node[midway, fill=white, inner sep=1.5pt, font=\tiny\sffamily] {\texttt{/api/v1/sample/**}} (sample.north);
+    \draw[srsArrow] (gw.south -| match.north) -- node[midway, fill=white, inner sep=1.5pt, font=\tiny\sffamily] {\texttt{/api/v1/orders/**}} (match.north);
+    \draw[srsArrow] (gw.south -| mkt.north) -- node[midway, fill=white, inner sep=1.5pt, font=\tiny\sffamily] {\texttt{/api/v1/markets/**}} (mkt.north);
+
+    % Sync Escrow RestClient (matching.east -> ledger.west)
+    \draw[srsArrow] (match.east) -- node[above, font=\tiny\sffamily] {\texttt{RestClient}} node[below, font=\tiny\sffamily] {Escrow Hold} (ledger.west);
+
+    % Clean Orthogonal Gap Resync channel above ledger (mkt.north -> match.north)
+    \draw[srsArrowDashed] ([xshift=-0.75cm]mkt.north) -- ++(0, 0.78) -| node[pos=0.25, fill=white, inner sep=1.5pt, font=\tiny\sffamily] {Gap Resync (P3)} ([xshift=0.75cm]match.north);
+
+    % Direct Straight Vertical Kafka Arrows (service.south <-> kafka.north)
+    \draw[srsArrowAsync] (match.south) -- node[midway, fill=white, inner sep=1.5pt, font=\tiny\sffamily] {Outbox Relay} (kafka.north -| match.south);
+    \draw[srsArrowAsync] (kafka.north -| ledger.south) -- node[midway, fill=white, inner sep=1.5pt, font=\tiny\sffamily] {Consume + DLT} (ledger.south);
+    \draw[srsArrowAsync] (kafka.north -| mkt.south) -- node[midway, fill=white, inner sep=1.5pt, font=\tiny\sffamily] {Delta / Trade / Halt} (mkt.south);
+\end{tikzpicture}%
+}
+\caption{Peronella Microservices Architecture illustrating sync HTTP control plane, async Kafka KRaft event flows, and shared contracts.}
+\label{fig:architecture_diagram}
+\end{figure}

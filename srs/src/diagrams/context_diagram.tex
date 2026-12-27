@@ -1,0 +1,60 @@
+\begin{figure}[htbp]
+\centering
+\resizebox{0.94\textwidth}{!}{%
+\begin{tikzpicture}[node distance=1.5cm and 2.4cm]
+    % Central System Boundary
+    \node[srsProcess, minimum width=5.8cm, minimum height=3.6cm, line width=1.4pt, fill=srsPrimary!12] (system) {
+        \textbf{\large Peronella Exchange Platform}\\[4pt]
+        \footnotesize Hybrid Sync HTTP + Kafka KRaft\\
+        \footnotesize Continuous Double-Auction Engine\\
+        \footnotesize (\texttt{api-gateway}, \texttt{matching-service},\\
+        \footnotesize \texttt{settlement-ledger}, \texttt{market-data})
+    };
+
+    % Left Actors (aligned cleanly to system.west)
+    \node[srsActor, left=3.6cm of system, yshift=1.15cm, minimum width=3.8cm] (gen) {
+        Power Generators\\
+        \scriptsize (Solar, Wind, Gas, Battery)\\
+        \scriptsize Submit \texttt{ASK} Orders (\texttt{MWh})
+    };
+    \node[srsActor, left=3.6cm of system, yshift=-1.15cm, minimum width=3.8cm] (buyer) {
+        Wholesale Buyers\\
+        \scriptsize (Utilities, Factories, Data Centers)\\
+        \scriptsize Submit \texttt{BID} Orders (\texttt{MWh})
+    };
+
+    % Top Actor
+    \node[srsActor, above=1.6cm of system, minimum width=5.2cm] (consumer) {
+        Market Data \& Ops Consumers\\
+        \scriptsize L2 Depth, Candles, SSE Streams, Actuator/OpenAPI
+    };
+
+    % Right Infrastructure
+    \node[srsDataStore, right=3.5cm of system, yshift=1.15cm, minimum width=3.3cm, minimum height=1.35cm] (pg) {
+        PostgreSQL 18\\
+        \scriptsize Isolated DB-per-Service
+    };
+    \node[srsBroker, right=3.5cm of system, yshift=-1.15cm, minimum width=3.3cm] (kafka) {
+        Apache Kafka 4.2.0\\
+        \scriptsize KRaft Event Backbone
+    };
+
+    % Bottom Observability
+    \node[srsBox, below=1.6cm of system, minimum width=5.2cm, fill=srsLight] (otel) {
+        Grafana OpenTelemetry LGTM Stack\\
+        \scriptsize OTLP Traces (\texttt{:4318}), Prometheus Metrics, ECS Logs
+    };
+
+    % Direct Boundary-to-Boundary Arrows
+    \draw[srsArrow] (gen.east) -- node[midway, fill=white, inner sep=1.5pt, font=\scriptsize\sffamily, align=center] {HTTP\\\texttt{/api/v1/orders}} (system.west |- gen.east);
+    \draw[srsArrow] (buyer.east) -- node[midway, fill=white, inner sep=1.5pt, font=\scriptsize\sffamily, align=center] {HTTP +\\\texttt{X-Correlation-Id}} (system.west |- buyer.east);
+    \draw[srsArrowReturn] (system.north) -- node[midway, fill=white, inner sep=1.5pt, font=\scriptsize\sffamily] {HTTP GET / SSE Stream} (consumer.south);
+
+    \draw[srsArrow] (system.east |- pg.west) -- node[midway, fill=white, inner sep=1.5pt, font=\scriptsize\sffamily] {JDBC / Flyway} (pg.west);
+    \draw[srsArrowAsync] (system.east |- kafka.west) -- node[midway, fill=white, inner sep=1.5pt, font=\scriptsize\sffamily] {Outbox / Consumer} (kafka.west);
+    \draw[srsArrowDashed] (system.south) -- node[midway, fill=white, inner sep=1.5pt, font=\scriptsize\sffamily] {OTLP HTTP + \texttt{traceparent}} (otel.north);
+\end{tikzpicture}%
+}
+\caption{Peronella System Context Diagram showing external actors, synchronous HTTP ingress, and infrastructure boundaries.}
+\label{fig:context_diagram}
+\end{figure}

@@ -1,0 +1,58 @@
+\section{Introduction}
+\label{sec:introduction}
+
+\subsection{Purpose}
+\label{sec:purpose}
+This Software Requirements Specification (SRS) defines the normative functional, interface, architectural, data-structure, non-functional, and verification requirements for the \textbf{Peronella Intraday Electricity Exchange \& Settlement Engine} (\texttt{db.peronella}), conforming to \textbf{ISO/IEC/IEEE 29148:2018} \cite{iso29148} and \textbf{IEEE Std 830-1998} \cite{ieee830}.
+
+It serves as the single binding engineering contract governing:
+\begin{itemize}[leftmargin=*]
+    \item Existing implemented modules verified in the repository (\texttt{libs/platform-contracts}, \texttt{services/api-gateway}, \texttt{services/sample-service}, and \texttt{services/matching-service} Sub-Phases \texttt{007a}--\texttt{007c});
+    \item Active Phase~1 implementation milestones (\texttt{007d}--\texttt{007h});
+    \item Planned Phase~2 (\texttt{settlement-ledger-service}), Phase~3 (\texttt{market-data-service}), and Phase~4 (chaos and \texttt{k6} load verification) deliverables;
+    \item Automated build, static analysis, ArchUnit, and Testcontainers quality gates.
+\end{itemize}
+
+\subsection{Document Conventions and Requirement Status Taxonomy}
+\label{sec:conventions}
+Every requirement in this document obeys three formal conventions:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Requirement Identifier Scheme:} Each requirement carries a persistent, globally unique identifier of the form \texttt{[REQ-<SUB>-<CAT>-<NNN>]}, where:
+    \begin{itemize}
+        \item \texttt{<SUB>} identifies the subsystem: \texttt{CON} (Contracts Library), \texttt{GWY} (API Gateway), \texttt{SMP} (Sample Service), \texttt{MCH} (Matching Engine), \texttt{LED} (Settlement Ledger), \texttt{MKT} (Market Data Service), \texttt{INT} (External Interfaces), or \texttt{NFR} (Cross-Cutting System Qualities).
+        \item \texttt{<CAT>} identifies the category: \texttt{FUN} (Functional), \texttt{INT} (Interface), \texttt{PERF} (Performance), \texttt{REL} (Reliability), \texttt{SEC} (Security), \texttt{MNT} (Maintainability), \texttt{OBS} (Observability), or \texttt{PRT} (Portability).
+        \item \texttt{<NNN>} is a 3-digit zero-padded sequence index (\texttt{001}, \texttt{002}, \dots).
+    \end{itemize}
+    \item \textbf{EARS \& RFC 2119 Normative Phrasing:} All normative statements follow the Easy Approach to Requirements Syntax (EARS) \cite{ears2009} (\textit{Ubiquitous}, \textit{Event-driven}, \textit{State-driven}, \textit{Unwanted behavior}, \textit{Optional}) combined with RFC~2119 modals \cite{rfc2119}: \textbf{SHALL} (mandatory), \textbf{SHALL NOT} (prohibited), \textbf{SHOULD} (recommended), and \textbf{MAY} (optional).
+    \item \textbf{Code-Grounded Status Tags:} To avoid overstating roadmap features as already delivered, every subsystem and requirement bears one status tag:
+    \begin{itemize}
+        \item \statusImpl{} --- Verified present in compiled source code and tests on disk;
+        \item \statusSpec{} --- Locked in active Phase~1 task specifications (\texttt{007d}--\texttt{007h}), pending implementation;
+        \item \statusPlan{P2/P3/P4} --- Planned for Phases~2--4 under \texttt{docs/product-spec.md};
+        \item \statusDefer{BL-*} --- Explicitly deferred beyond Phase~4 in \texttt{docs/backlog.md}.
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Intended Audience}
+\label{sec:audience}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Platform Engineers \& AI Coding Agents:} Implement Phase~1--\allowbreak 4 services, Flyway migrations, and verification suites without violating hexagonal, database-isolation, or fixed-point arithmetic invariants.
+    \item \textbf{Systems \& Security Reviewers:} Audit architectural conformance, Testcontainers proof gates, RFC~7807 error boundaries, and static analysis rules.
+    \item \textbf{Technical Stakeholders \& Evaluators:} Inspect deterministic double-auction, double-entry accounting, and CQRS guarantees.
+\end{itemize}
+
+\subsection{Project Scope \& Intentional Simplifications}
+\label{sec:scope}
+Peronella is a production-grade reference architecture for a continuous double-auction intraday wholesale electricity exchange trading fungible megawatt-hour (\texttt{MWh}) contracts (canonical symbol \texttt{PWR-<LOAD\_PROFILE>-<GRID\_ZONE>-<DURATION>}, e.g., \texttt{PWR-BASE-ERCOT-1H}) \cite{peronella_product_spec}.
+
+By explicit architectural decision (\texttt{ADR-006}) \cite{peronella_arch}, the following real-world grid-operator concerns remain outside Phases~1--4 and are tracked in \texttt{docs/backlog.md}:
+\begin{itemize}[leftmargin=*]
+    \item Calendar-dated delivery slots and automated gate-closure expiry (\texttt{BL-001});
+    \item Atomic cancel/replace convenience endpoints (\texttt{BL-002});
+    \item Transmission congestion, locational marginal pricing (LMP), metering telemetry, and imbalance settlement fines (\texttt{BL-003});
+    \item Seller (\texttt{ASK}) capacity collateral holds (\texttt{BL-004}), caller ownership auth on cancel (\texttt{BL-005}), tick/lot caps (\texttt{BL-006}), \texttt{FOK}/\texttt{IOC}/\texttt{GTD} order types (\texttt{BL-007}), fee schedules (\texttt{BL-008}), and multi-account trading-group STP (\texttt{BL-009}).
+\end{itemize}
+
+\subsection{References}
+\label{sec:references}
+Normative external standards (\cite{iso29148,ieee830,rfc2119,rfc7807,w3c_trace_context,ears2009}) and internal baseline specifications (\cite{peronella_product_spec,peronella_arch}) govern all terminology and architecture rules herein.

@@ -1,0 +1,40 @@
+\begin{figure}[htbp]
+\centering
+\resizebox{0.94\textwidth}{!}{%
+\begin{tikzpicture}
+    % Well-spaced Lifelines (zero top-box collisions)
+    \node[srsActor, minimum width=2.2cm] (cli) at (0,0) {Buyer Client};
+    \node[srsProcess, minimum width=2.5cm] (gw) at (3.2,0) {api-gateway\\(\texttt{:8080})};
+    \node[srsProcess, minimum width=2.8cm] (app) at (6.7,0) {matching-service\\(\texttt{Executor + LOB})};
+    \node[srsPlanned, minimum width=2.8cm] (esc) at (10.4,0) {settlement-ledger\\(\texttt{Escrow / Ledger})};
+    \node[srsDataStore, minimum width=2.5cm] (db) at (13.9,0) {matching\_db\\(\texttt{WAL + Outbox})};
+    \node[srsBroker, minimum width=2.2cm] (kfk) at (17.0,0) {Kafka KRaft};
+
+    % Vertical Lifeline Bars
+    \foreach \n in {cli,gw,app,esc,db,kfk} {
+        \draw[dashed, color=srsBorder, line width=0.8pt] (\n.south) -- (\n.south |- 0,-9.2);
+    }
+
+    % Messages (direct horizontal lifeline-to-lifeline)
+    \draw[srsArrow] (0,-1.15) -- node[above, font=\scriptsize\sffamily] {\texttt{POST /api/v1/orders}} (3.2,-1.15);
+    \draw[srsArrow] (3.2,-1.8) -- node[above, font=\scriptsize\sffamily] {Forward + \texttt{X-Correlation-Id}} (6.7,-1.8);
+    \draw[srsArrow] (6.7,-2.5) -- node[above, font=\scriptsize\sffamily] {\texttt{reserveHold} (if \texttt{BID})} (10.4,-2.5);
+    \draw[srsArrowReturn] (10.4,-3.15) -- node[above, font=\scriptsize\sffamily] {\texttt{holdId}} (6.7,-3.15);
+
+    \node[srsBox, fill=srsSecondary!10, draw=srsSecondary, font=\scriptsize\sffamily, text width=3.9cm] at (6.7,-4.05)
+        {Single-Writer Thread:\\\texttt{LimitOrderBook.process()}};
+
+    \draw[srsArrow] (6.7,-5.05) -- node[above, font=\scriptsize\sffamily] {1 TX: \texttt{wal\_entries + outbox\_events}} (13.9,-5.05);
+    \draw[srsArrowReturn] (13.9,-5.65) -- node[above, font=\scriptsize\sffamily] {TX Committed} (6.7,-5.65);
+
+    \draw[srsArrowReturn] (6.7,-6.25) -- node[above, font=\scriptsize\sffamily] {\texttt{200/201 OrderResponse}} (3.2,-6.25);
+    \draw[srsArrowReturn] (3.2,-6.8) -- node[above, font=\scriptsize\sffamily] {JSON + \texttt{X-Correlation-Id}} (0,-6.8);
+
+    % Async Phase 2 Outbox Relay
+    \draw[srsArrowAsync] (13.9,-7.6) -- node[above, font=\scriptsize\sffamily] {\texttt{SKIP LOCKED} Relay (P2)} (17.0,-7.6);
+    \draw[srsArrowAsync] (17.0,-8.4) -- node[above, font=\scriptsize\sffamily] {\texttt{TradeExecutedV1} (Idempotent TX)} (10.4,-8.4);
+\end{tikzpicture}%
+}
+\caption{Hybrid synchronous order-admission sequence and asynchronous Transactional Outbox settlement flow.}
+\label{fig:sequence_order_settlement}
+\end{figure}

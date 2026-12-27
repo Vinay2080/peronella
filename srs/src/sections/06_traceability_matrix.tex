@@ -1,0 +1,76 @@
+\section{Verification and Requirements Traceability Matrix}
+\label{sec:traceability_matrix}
+
+This section establishes the bidirectional Requirements Traceability Matrix (RTM) conforming to ISO/IEC/IEEE 29148:2018. Every normative requirement maps to its architectural module/class, current implementation status, verification method, and concrete automated test suite or phase gate.
+
+\begingroup
+\scriptsize
+\sloppy
+\setlength{\tabcolsep}{3pt}
+\setlength{\LTleft}{0pt}
+\setlength{\LTright}{0pt}
+\begin{longtable}{>{\raggedright\arraybackslash\ttfamily\tiny}p{2.3cm} >{\raggedright\arraybackslash\scriptsize}p{2.2cm} >{\raggedright\arraybackslash\tiny\ttfamily}p{3.15cm} >{\raggedright\arraybackslash\tiny}p{2.45cm} >{\raggedright\arraybackslash\tiny\ttfamily}p{3.85cm}}
+    \caption{Requirements Traceability Matrix (RTM) linking all SRS requirements to code artifacts, status, and verification gates.}
+    \label{tab:rtm} \\
+    \toprule
+    \textbf{Requirement ID} & \textbf{Summary} & \textbf{Component / Class} & \textbf{Status} & \textbf{Test Suite / Verification Gate} \\
+    \midrule
+    \endfirsthead
+
+    \multicolumn{5}{c}%
+    {{\tablename\ \thetable{} -- Continued from previous page}} \\
+    \toprule
+    \textbf{Requirement ID} & \textbf{Summary} & \textbf{Component / Class} & \textbf{Status} & \textbf{Test Suite / Verification Gate} \\
+    \midrule
+    \endhead
+
+    \midrule
+    \multicolumn{5}{r}{{Continued on next page...}} \\
+    \bottomrule
+    \endfoot
+
+    \bottomrule
+    \endlastfoot
+
+    REQ-CON-FUN-001 & Domain Event Records & TradeExecutedV1, OrderBookDeltaV1, MarketHaltedV1 & \statusImpl{} & ExchangeEventsTest \\
+    REQ-CON-FUN-002 & Topics \& L2 Privacy & ExchangeTopics, OrderBookDeltaV1 & \statusImpl{} & ExchangeEventsTest \\
+    REQ-CON-FUN-003 & ProblemDetails \& Header Regex & ProblemDetails, TracingHeaders & \statusImpl{} & ProblemDetailsTest, TracingHeadersTest \\
+    REQ-CON-FUN-004 & Contracts Purity & db.peronella.contracts.* & \statusImpl{} & PlatformContracts\allowbreak ArchitectureTest \\
+    \midrule
+    REQ-GWY-FUN-001 & Edge Correlation Filter & CorrelationIdFilter & \statusImpl{} & CorrelationIdFilterTest \\
+    REQ-GWY-FUN-002 & Versioned Gateway Routes & api-gateway application.yaml & \statusImpl{} / \statusSpec{} & ApiGatewayRoutingTest \\
+    \midrule
+    REQ-SMP-FUN-001 & Baseline Vertical Slice & HealthApi, OpenApiConfig, GlobalExceptionHandler & \statusImpl{} & HealthControllerTest, GlobalExceptionHandlerTest, HealthIntegrationTest \\
+    \midrule
+    REQ-MCH-FUN-001 & LimitOrderBook \& FIFO Queue & LimitOrderBook, PriceLevelQueue, OrderNode & \statusImpl{} & PriceLevelQueueTest, LimitOrderBookTest, LimitOrderBookInvariantTest \\
+    REQ-MCH-FUN-002 & Self-Trade Prevention & LimitOrderBook, StpMode & \statusImpl{} & LimitOrderBookTest \\
+    REQ-MCH-FUN-003 & Limit/Market/\allowbreak Cancel Rules & LimitOrderBook, MatchCommand, MatchOutcome & \statusImpl{} & LimitOrderBookTest \\
+    REQ-MCH-FUN-004 & Volatility Circuit Breaker & VolatilityCircuitBreaker & \statusSpec{} & VolatilityCircuitBreakerTest (007d) \\
+    REQ-MCH-FUN-005 & Single-Writer + WAL/Outbox & MarketPartitionExecutor, PostgresWalAndOutboxAdapter & \statusSpec{} & PostgresWalAndOutboxAdapterTest (007e), MatchingApplication\allowbreak ServiceTest (007f) \\
+    REQ-MCH-FUN-006 & Startup WAL Replay & MatchingApplicationService & \statusSpec{} & WalCrashRecoveryIntegrationTest (007h) \\
+    REQ-MCH-FUN-007 & EscrowPort Hold/Release & EscrowPort, StubEscrowAdapter & \statusSpec{} & MatchingApplicationServiceTest (007f) \\
+    REQ-MCH-FUN-008 & Order Web API \& Races & OrderApi, OrderController & \statusSpec{} & OrderControllerTest, MatchingIntegrationTest (007g), ConcurrentCancelVsFill\allowbreak IntegrationTest (007h) \\
+    \midrule
+    REQ-LED-FUN-001 & SKIP LOCKED Outbox Relay & matching-service OutboxRelay & \statusPlan{P2} & Phase 2 Kafka+Postgres Testcontainers \\
+    REQ-LED-FUN-002 & Double-Entry Ledger Engine & settlement-ledger-service domain/ & \statusPlan{P2} & Phase 2 Ledger Invariant Suite \\
+    REQ-LED-FUN-003 & Canonical Account Locking & settlement-ledger-service adapter/ & \statusPlan{P2} & Phase 2 200-VThread Deadlock Test \\
+    REQ-LED-FUN-004 & Idempotent Escrow \& DLT & processed\_events, .DLT Replay & \statusPlan{P2} & Phase 2 5x-Dedup \& Poison-Pill Tests \\
+    \midrule
+    REQ-MKT-FUN-001 & L2 Projection \& Gap Resync & market-data-service orderbook/ & \statusPlan{P3} & Phase 3 Gap-Detection Resync Test \\
+    REQ-MKT-FUN-002 & 1m/5m OHLCV/VWAP Buffers & market-data-service candles/ & \statusPlan{P3} & Phase 3 Ring-Buffer Unit Tests \\
+    REQ-MKT-FUN-003 & Market HTTP \& Live SSE & market-data-service stream/ & \statusPlan{P3} & Phase 3 Gateway+Kafka+SSE E2E Test \\
+    \midrule
+    REQ-NFR-PERF-001 & $O(\log P)$ / $O(1)$ Book DSA & LimitOrderBook, PriceLevelQueue & \statusImpl{} & LimitOrderBookTest, PriceLevelQueueTest \\
+    REQ-NFR-PERF-002 & Bounded Ring Buffers & VolatilityCircuitBreaker, candles/ & \statusSpec{} / \statusPlan{P3} & Ring-Buffer Wrap-Around Unit Tests \\
+    REQ-NFR-PERF-003 & k6 Contention Benchmarks & Full Platform & \statusPlan{P4} & Phase 4 k6 Load Benchmark Suite \\
+    REQ-NFR-REL-001 & Exact Fixed-Point Math & Math.*Exact across domain/ & \statusImpl{} & LimitOrderBookInvariantTest \\
+    REQ-NFR-REL-002 & Crash Replay Determinism & WalPort, LimitOrderBook.snapshot & \statusSpec{} & WalCrashRecoveryIntegrationTest (007h) \\
+    REQ-NFR-REL-003 & Settlement Safety Gates & settlement-ledger-service & \statusPlan{P2} & Phase 2 Concurrency \& DLT Tests \\
+    REQ-NFR-SEC-001 & Input \& Header Hardening & TracingHeaders, ArchitectureTest & \statusImpl{} & TracingHeadersTest, ArchitectureTest \\
+    REQ-NFR-SEC-002 & SpotBugs/\allowbreak Gitleaks/Trivy & build-logic, .github/workflows/ci.yml & \statusImpl{} & Gradle check + CI Security Jobs \\
+    REQ-NFR-MNT-001 & Hexagonal/\allowbreak NullAway Rules & build-logic, ArchitectureTest & \statusImpl{} & ArchitectureTest (all modules) \\
+    REQ-NFR-MNT-002 & Spotless \& Flyway Rules & build-logic, V*\_\_*.sql & \statusImpl{} & spotlessCheck \& Flyway validate \\
+    REQ-NFR-OBS-001 & OTel, MDC \& Actuator & CorrelationIdMdcFilter, application.yaml & \statusImpl{} & HealthIntegrationTest, ApiGatewayRoutingTest \\
+    REQ-NFR-PRT-001 & Postgres 18 Testcontainers & BaseIntegrationTest, build-logic & \statusImpl{} & BaseIntegrationTest Subclasses \\
+\end{longtable}
+\endgroup

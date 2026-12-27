@@ -1,0 +1,91 @@
+\section{Overall Description}
+\label{sec:overall_description}
+
+\subsection{Product Perspective}
+\label{sec:product_perspective}
+Peronella operates as a hybrid \textbf{synchronous HTTP control plane + asynchronous Apache Kafka (KRaft) event backbone} organized as a Gradle multi-project Java~25 monorepo. Figure~\ref{fig:context_diagram} establishes the system boundary between external trading participants, market-data consumers, PostgreSQL~18 databases, Kafka~KRaft topics, and the Grafana OpenTelemetry LGTM stack.
+
+\input{diagrams/context_diagram}
+
+\subsection{Service Topology and Architectural Styles}
+\label{sec:service_topology}
+The platform partitions responsibilities across one shared library and five microservices (Table~\ref{tab:service_catalog}, Figure~\ref{fig:architecture_diagram}). Every stateful service owns an isolated PostgreSQL database (\texttt{sample\_db}, \texttt{matching\_db}, \texttt{ledger\_db}, \texttt{market\_data\_db}) provisioned via \texttt{infra/postgres/init-databases.sql} (\texttt{ADR-001}).
+
+\begin{table}[htbp]
+    \centering
+    \scriptsize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\textwidth}{>{\ttfamily\raggedright\arraybackslash}p{4.0cm} c >{\ttfamily\raggedright\arraybackslash}p{2.25cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.1cm}}
+        \toprule
+        \textbf{Module} & \textbf{Port} & \textbf{Database} & \textbf{Internal Pattern} & \textbf{Current Status} \\
+        \midrule
+        libs/\allowbreak platform-contracts & --- & --- & Plain Java Records & \statusImpl{} \\
+        services/\allowbreak api-gateway & 8080 & None & Spring Cloud Gateway MVC & \statusImpl{} \\
+        services/\allowbreak sample-service & 8081 & sample\_db & Vertical Slice & \statusImpl{} \\
+        services/\allowbreak matching-service & 8082 & matching\_db & Hexagonal (\texttt{domain/}, \texttt{app/}, \texttt{adapter/}) & \statusImpl{} (\texttt{007a--c}) / \statusSpec{} \\
+        services/\allowbreak settlement-ledger-service & 8083 & ledger\_db & Hexagonal Double-Entry & \statusPlan{P2} \\
+        services/\allowbreak market-data-service & 8084 & market\_data\_db & Vertical Slice CQRS & \statusPlan{P3} \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Peronella Monorepo Service Catalog, Port Allocation, and Verified Implementation Status.}
+    \label{tab:service_catalog}
+\end{table}
+
+\input{diagrams/architecture_diagram}
+
+\subsection{Product Functions Summary}
+\label{sec:product_functions}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Edge Routing \& Correlation:} Sanitize or mint \texttt{X-Correlation-Id} at the edge, propagate W3C \texttt{traceparent}, and route \texttt{/api/v1/**} traffic using Java~25 virtual threads.
+    \item \textbf{Pre-Trade Escrow Reservation:} Synchronously lock buyer (\texttt{BID}) funds in \texttt{settlement-ledger-service} via idempotent HTTP holds before admitting bids to the matching loop.
+    \item \textbf{Deterministic Price-Time Matching:} Execute continuous double-auction matching per \texttt{marketSymbol} using single-writer partitioning, $O(\log P)$ price lookup, $O(1)$ FIFO queue operations, Self-Trade Prevention (\texttt{StpMode}), and sliding-window circuit breakers.
+    \item \textbf{Crash-Safe WAL \& Outbox Durability:} Persist command-sourced \texttt{wal\_entries} and \texttt{outbox\_events} in one local PostgreSQL transaction prior to HTTP response, replaying WAL deterministically on crash/restart.
+    \item \textbf{Double-Entry Settlement \& DLT:} Relay outbox events via \texttt{FOR UPDATE SKIP LOCKED} to Kafka; settle trades with balanced debits/credits ($\sum \text{debits} = \sum \text{credits}$), canonical lock ordering, \texttt{processed\_events} idempotency, and \texttt{.DLT} replay.
+    \item \textbf{CQRS Read Models \& Live Streaming:} Consume deltas and trades into L2 depth projections, bounded 1m/5m OHLCV/VWAP circular buffers, sequence-gap snapshot resync, and live SSE feeds.
+\end{itemize}
+
+\subsection{User Classes and Characteristics}
+\label{sec:user_classes}
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabularx}{\textwidth}{l l X}
+        \toprule
+        \textbf{User Class / Actor} & \textbf{Interaction Channel} & \textbf{Responsibilities \& Needs} \\
+        \midrule
+        Power Generator (\texttt{ASK}) & REST via Gateway & Solar, wind, gas, and battery operators submitting \texttt{ASK} limit/market orders (\texttt{MWh}) without cash escrow holds. \\
+        Wholesale Buyer (\texttt{BID}) & REST via Gateway & Utilities, industrial plants, and data centers locking buyer escrow (\texttt{holdId}) and submitting \texttt{BID} orders. \\
+        Market Data Subscriber & HTTP GET / SSE & Algorithmic or dashboard consumers reading L2 order-book depth, 1m/5m OHLCV/VWAP candles, and live streams. \\
+        Platform / SRE Operator & Actuator / LGTM / DLT & Monitors \texttt{/actuator/health}, Prometheus metrics, OTLP traces, Kafka UI, and \texttt{.DLT} replay operations. \\
+        \bottomrule
+    \end{tabularx}
+    \caption{User Classes and External System Actors.}
+    \label{tab:user_classes}
+\end{table}
+
+\subsection{Operating Environment}
+\label{sec:operating_env}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Language \& Frameworks:} OpenJDK~25 (LTS) with virtual threads enabled via \texttt{spring.\allowbreak threads.\allowbreak virtual.\allowbreak enabled=true}, Spring Boot \texttt{4.2.0}, Spring Cloud \texttt{2026.0.0} (Paddington), SpringDoc OpenAPI \texttt{3.2.1}, and Jackson~3 (\texttt{tools.jackson.*}).
+    \item \textbf{Datastores \& Messaging:} PostgreSQL~18 (\texttt{postgres:18-trixie}) with Flyway migrations; Apache Kafka \texttt{4.2.0} in KRaft mode (3 partitions per topic, \texttt{kafka-ui:v1.5.1}).
+    \item \textbf{Observability \& CI:} Grafana OpenTelemetry LGTM (\texttt{grafana/otel-lgtm:0.42.0}), GitHub Actions (\texttt{ubuntu-latest}), Gitleaks secret scanning, and Trivy CVE scanning.
+\end{itemize}
+
+\subsection{Design and Implementation Constraints}
+\label{sec:constraints}
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Fixed-Point Monetary Representation:} All prices and notional amounts \textbf{SHALL} use signed 64-bit integer micro-dollars (\texttt{long}, $\$1.00 = 1{,}000{,}000$ micros) checked via \texttt{Math.multiplyExact}, \texttt{Math.addExact}, and \texttt{Math.subtractExact}; \texttt{float}, \texttt{double}, and hot-path \texttt{BigDecimal} are prohibited (\texttt{ADR-004}).
+    \item \textbf{Database-per-Service Isolation:} Services \textbf{SHALL NOT} query another service's PostgreSQL database or share JPA \texttt{@Entity} types (\texttt{ADR-001}).
+    \item \textbf{Immutable Contracts Purity:} \texttt{libs/platform-contracts} \textbf{SHALL NOT} depend on JPA, Spring Data, \texttt{@Service}, \texttt{@Repository}, or web controllers.
+    \item \textbf{Compile \& Bytecode Enforcement:} All modules \textbf{SHALL} pass ErrorProne, NullAway (\texttt{@NullMarked} on every package, \texttt{jspecifyMode=true}), SpotBugs + FindSecBugs (\texttt{Effort.MAX}), Spotless (\texttt{palantirJavaFormat}), and per-module ArchUnit tests.
+    \item \textbf{Prohibited Legacy APIs:} ArchUnit tests explicitly prohibit \texttt{RestTemplate}, \texttt{TestRestTemplate}, \texttt{@MockBean}, \texttt{@SpyBean}, \texttt{java.util.Date}, \texttt{java.util.Calendar}, \texttt{org.springframework.lang.*}, Jackson~2 \texttt{com.fasterxml.jackson.*}, and \texttt{javax.*} EE namespaces.
+    \item \textbf{Real Database Testing:} H2 in-memory substitution is forbidden; all persistence and integration tests \textbf{SHALL} execute against PostgreSQL~18 Testcontainers (\texttt{ADR-002}).
+\end{enumerate}
+
+\subsection{Assumptions and Dependencies}
+\label{sec:assumptions}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Fungible Grid-Zone Contracts:} Each \texttt{marketSymbol} represents physically identical \texttt{MWh} energy within one grid zone and load profile (\texttt{ADR-006}).
+    \item \textbf{Container Runtime Availability:} Full integration verification (\texttt{./gradlew check}) assumes a running Docker daemon for Testcontainers and \texttt{compose.yaml} services.
+    \item \textbf{Deterministic Clock \& ID Injection:} Application layers supply \texttt{orderId}, \texttt{marketSeq}, and UTC \texttt{Instant} timestamps to \texttt{domain/} so WAL replay reproduces identical state and event IDs.
+\end{itemize}

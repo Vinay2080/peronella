@@ -1,0 +1,47 @@
+\begin{figure}[htbp]
+\centering
+\resizebox{0.94\textwidth}{!}{%
+\begin{tikzpicture}
+    % Host JVM Services Frame
+    \node[srsBox, fill=srsLight, minimum width=14.4cm, minimum height=2.55cm] (jvm) at (0, 2.55) {};
+    \node[anchor=north west, font=\sffamily\bfseries\small, text=srsDark] at ([xshift=10pt, yshift=-6pt]jvm.north west)
+        {Java 25 (LTS) Virtual-Thread Runtime --- Spring Boot 4.2.0 / Spring Cloud 2026.0.0};
+
+    \node[srsProcess, minimum width=2.45cm] (g) at (-5.6, 2.25) {\scriptsize \texttt{api-gateway}\\\tiny \texttt{:8080}};
+    \node[srsBox, minimum width=2.45cm] (s) at (-2.8, 2.25) {\scriptsize \texttt{sample-service}\\\tiny \texttt{:8081}};
+    \node[srsProcess, minimum width=2.55cm] (m) at (0.0, 2.25) {\scriptsize \texttt{matching-service}\\\tiny \texttt{:8082}};
+    \node[srsPlanned, minimum width=2.65cm] (l) at (2.85, 2.25) {\scriptsize \texttt{settlement-ledger}\\\tiny \texttt{:8083} (P2)};
+    \node[srsPlanned, minimum width=2.45cm] (md) at (5.65, 2.25) {\scriptsize \texttt{market-data}\\\tiny \texttt{:8084} (P3)};
+
+    % Docker Compose Frame (title at bottom-left so top edges connect directly into inner nodes!)
+    \node[srsBox, fill=srsLight, minimum width=14.4cm, minimum height=3.4cm] (docker) at (0, -2.0) {};
+    \node[anchor=south west, font=\sffamily\bfseries\small, text=srsDark] at ([xshift=10pt, yshift=6pt]docker.south west)
+        {Docker Compose Local / Testcontainers Runtime (\texttt{compose.yaml})};
+
+    \node[srsDataStore, minimum width=3.7cm] (pg) at (-4.75, -1.7) {
+        \scriptsize \textbf{\texttt{postgres:18-trixie}} (\texttt{:5432})\\
+        \tiny \texttt{sample\_db}, \texttt{matching\_db},\\
+        \tiny \texttt{ledger\_db}, \texttt{market\_data\_db}
+    };
+
+    \node[srsBroker, minimum width=4.0cm] (kf) at (0.0, -1.7) {
+        \scriptsize \textbf{\texttt{apache/kafka:4.2.0}} (\texttt{:9092})\\
+        \tiny KRaft Single-Node + \texttt{kafka-init}\\
+        \tiny + \texttt{kafbat/kafka-ui:v1.5.1} (\texttt{:8085})
+    };
+
+    \node[srsBox, minimum width=4.1cm, fill=srsPrimary!8, draw=srsPrimary] (ot) at (4.8, -1.7) {
+        \scriptsize \textbf{\texttt{grafana/otel-lgtm:0.42.0}}\\
+        \tiny UI \texttt{:3000} | gRPC \texttt{:4317} | HTTP \texttt{:4318}\\
+        \tiny Traces, Prometheus, ECS Logs
+    };
+
+    % Direct vertical arrows from JVM Runtime directly into each infrastructure node
+    \draw[srsArrow] (jvm.south -| pg.north) -- node[midway, fill=white, inner sep=1.5pt, font=\tiny\sffamily] {JDBC / Flyway} (pg.north);
+    \draw[srsArrowAsync] (jvm.south -| kf.north) -- node[midway, fill=white, inner sep=1.5pt, font=\tiny\sffamily] {Kafka TCP} (kf.north);
+    \draw[srsArrowDashed] (jvm.south -| ot.north) -- node[midway, fill=white, inner sep=1.5pt, font=\tiny\sffamily] {OTLP HTTP} (ot.north);
+\end{tikzpicture}%
+}
+\caption{Physical deployment and local container topology from \texttt{compose.yaml} and \texttt{infra/postgres/init-databases.sql}.}
+\label{fig:deployment_diagram}
+\end{figure}
